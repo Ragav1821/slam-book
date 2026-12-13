@@ -10,8 +10,16 @@ interface ThankYouCardModalProps {
   ownerName: string;
   coverPhotoUrl: string;
   celebrateOnOpen: boolean;
+  allowFeedback?: boolean;
+  onFeedbackShown?: () => void;
   onClose: () => void;
 }
+
+const FEEDBACK_OPTIONS = [
+  { id: 'loved', label: '😍 Loved it!' },
+  { id: 'sweet', label: '😊 Sweet' },
+  { id: 'special', label: '🥰 Special' },
+];
 
 const PETAL_COUNT = 18;
 
@@ -40,6 +48,8 @@ export const ThankYouCardModal: React.FC<ThankYouCardModalProps> = ({
   ownerName,
   coverPhotoUrl,
   celebrateOnOpen,
+  allowFeedback = false,
+  onFeedbackShown,
   onClose,
 }) => {
   const [isOpened, setIsOpened] = useState(false);
@@ -48,6 +58,8 @@ export const ThankYouCardModal: React.FC<ThankYouCardModalProps> = ({
   const [downloading, setDownloading] = useState(false);
   const [actionStatus, setActionStatus] = useState('');
   const [coverImgFailed, setCoverImgFailed] = useState(false);
+  const [feedbackVisible, setFeedbackVisible] = useState(false);
+  const [selectedFeedback, setSelectedFeedback] = useState<string | null>(null);
 
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(() =>
     typeof window !== 'undefined' && window.matchMedia
@@ -56,6 +68,9 @@ export const ThankYouCardModal: React.FC<ThankYouCardModalProps> = ({
   );
 
   const openedSoundPlayedRef = useRef(false);
+  const feedbackTriggeredRef = useRef(false);
+  const onFeedbackShownRef = useRef(onFeedbackShown);
+  onFeedbackShownRef.current = onFeedbackShown;
   const captureRef = useRef<HTMLDivElement | null>(null);
   const statusTimerRef = useRef<number | null>(null);
 
@@ -89,13 +104,19 @@ export const ThankYouCardModal: React.FC<ThankYouCardModalProps> = ({
       setIsOpened(false);
       setShowPetals(false);
       setActionStatus('');
+      setFeedbackVisible(false);
+      setSelectedFeedback(null);
       openedSoundPlayedRef.current = false;
+      feedbackTriggeredRef.current = false;
       return;
     }
 
     setQuoteOffset(0);
     setCoverImgFailed(false);
+    setFeedbackVisible(false);
+    setSelectedFeedback(null);
     openedSoundPlayedRef.current = false;
+    feedbackTriggeredRef.current = false;
 
     if (prefersReducedMotion) {
       setIsOpened(true);
@@ -139,6 +160,17 @@ export const ThankYouCardModal: React.FC<ThankYouCardModalProps> = ({
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [isOpen, onClose]);
+
+  useEffect(() => {
+    if (!isOpen || !isOpened || !allowFeedback || feedbackTriggeredRef.current) return;
+    const delayMs = prefersReducedMotion ? 160 : 650;
+    const timer = window.setTimeout(() => {
+      feedbackTriggeredRef.current = true;
+      setFeedbackVisible(true);
+      onFeedbackShownRef.current?.();
+    }, delayMs);
+    return () => window.clearTimeout(timer);
+  }, [isOpen, isOpened, allowFeedback, prefersReducedMotion]);
 
   const baseQuoteIndex = useMemo(() => {
     if (QUOTES.length === 0) return 0;
@@ -266,7 +298,7 @@ export const ThankYouCardModal: React.FC<ThankYouCardModalProps> = ({
         </div>
       )}
 
-      <div className="greeting-card-stage">
+      <div className={`greeting-card-stage ${feedbackVisible ? 'has-feedback-strip' : ''}`}>
         <div
           className={`greeting-card-book ${isOpened ? 'is-open' : 'is-closed'} ${
             prefersReducedMotion ? 'is-reduced-motion' : ''
@@ -422,6 +454,39 @@ export const ThankYouCardModal: React.FC<ThankYouCardModalProps> = ({
             </div>
           </div>
         </div>
+
+        {feedbackVisible && (
+          <div
+            className="card-feedback-strip"
+            role="region"
+            aria-label="Slam book feedback"
+            data-testid="card-feedback-prompt"
+          >
+            <p className="card-feedback-question">How did you like this Slam Book?</p>
+            {selectedFeedback ? (
+              <p className="card-feedback-thanks" role="status" aria-live="polite">
+                Thank you so much, {displayVisitorName}! 💛
+              </p>
+            ) : (
+              <div className="card-feedback-options">
+                {FEEDBACK_OPTIONS.map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    className="card-feedback-pill"
+                    aria-label={`Rate slam book: ${opt.label}`}
+                    onClick={() => {
+                      soundEngine.playPageFlip(0.45);
+                      setSelectedFeedback(opt.label);
+                    }}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );

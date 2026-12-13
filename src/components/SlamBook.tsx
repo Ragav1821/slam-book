@@ -74,6 +74,34 @@ const STICKERS = ['', '✨', '💛', '🌿', '📸', '🌸', '🦋', '☕', '�
 
 const GALLERY_TILTS = [-2.6, 2.3, -1.7, 2.8, -2.1, 1.9, -2.9, 2.5];
 
+const shownFeedbackKeysMemory = new Set<string>();
+
+function getFeedbackStorageKey(visitorKey: string): string {
+  return `slambook_card_feedback_shown_v1:${visitorKey.trim().toLowerCase()}`;
+}
+
+function hasShownFeedbackForVisitor(visitorKey: string): boolean {
+  if (!visitorKey) return false;
+  const key = getFeedbackStorageKey(visitorKey);
+  if (shownFeedbackKeysMemory.has(key)) return true;
+  try {
+    return localStorage.getItem(key) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function markFeedbackShownForVisitor(visitorKey: string): void {
+  if (!visitorKey) return;
+  const key = getFeedbackStorageKey(visitorKey);
+  shownFeedbackKeysMemory.add(key);
+  try {
+    localStorage.setItem(key, '1');
+  } catch {
+    // ignore storage quota/privacy-mode errors
+  }
+}
+
 const FAKE_FILLER_TEMPLATES = [
   {
     sticker: '✨',
@@ -159,7 +187,9 @@ export const SlamBook: React.FC<SlamBookProps> = ({
     open: boolean;
     celebrate: boolean;
     visitorName: string;
-  }>({ open: false, celebrate: false, visitorName: '' });
+    visitorKey: string;
+    allowFeedback: boolean;
+  }>({ open: false, celebrate: false, visitorName: '', visitorKey: '', allowFeedback: false });
 
   const hydratedEntryIdRef = useRef<string | null>(null);
   const saveTimerRef = useRef<number | null>(null);
@@ -784,10 +814,13 @@ export const SlamBook: React.FC<SlamBookProps> = ({
       soundEngine.playCoverThump();
       setShowLockConfirm(false);
       await onEntriesUpdated();
+      const visitorKey = activeEntry.id || lockedVisitorName;
       setThankYouCardState({
         open: true,
         celebrate: true,
         visitorName: lockedVisitorName,
+        visitorKey,
+        allowFeedback: !hasShownFeedbackForVisitor(visitorKey),
       });
     } catch (err) {
       setSaveError(err instanceof Error ? err.message : 'Could not lock entry.');
@@ -1108,10 +1141,13 @@ export const SlamBook: React.FC<SlamBookProps> = ({
                   aria-label="View my thank-you greeting card"
                   onClick={() => {
                     soundEngine.playCoverThump();
+                    const visitorKey = entry.id || entry.name;
                     setThankYouCardState({
                       open: true,
                       celebrate: false,
                       visitorName: entry.name,
+                      visitorKey,
+                      allowFeedback: !hasShownFeedbackForVisitor(visitorKey),
                     });
                   }}
                 >
@@ -1672,6 +1708,13 @@ export const SlamBook: React.FC<SlamBookProps> = ({
         ownerName={SLAM_BOOK_CONFIG.ownerName}
         coverPhotoUrl={ownerPhotos[0]?.url || SLAM_BOOK_CONFIG.ownerPhotoPath}
         celebrateOnOpen={thankYouCardState.celebrate}
+        allowFeedback={thankYouCardState.allowFeedback}
+        onFeedbackShown={() => {
+          markFeedbackShownForVisitor(
+            thankYouCardState.visitorKey || thankYouCardState.visitorName || visitorName
+          );
+          setThankYouCardState((prev) => ({ ...prev, allowFeedback: false }));
+        }}
         onClose={() => setThankYouCardState((prev) => ({ ...prev, open: false }))}
       />
     </div>

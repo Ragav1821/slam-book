@@ -27,10 +27,11 @@ import { soundEngine } from './audio/soundEngine';
 import { OpeningSequence } from './components/OpeningSequence';
 import { OwnerDrawer } from './components/OwnerDrawer';
 import { SlamBook } from './components/SlamBook';
+import { WelcomeIntro } from './components/WelcomeIntro';
 import { SLAM_BOOK_CONFIG } from './config';
 import type { BookResponse, OwnerPhoto } from './types';
 
-type FlowStage = 'login' | 'nickname' | 'opening' | 'book';
+type FlowStage = 'intro' | 'login' | 'nickname' | 'opening' | 'book';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -43,7 +44,7 @@ export function App() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
 
-  const [stage, setStage] = useState<FlowStage>('login');
+  const [stage, setStage] = useState<FlowStage>('intro');
   const [nameInput, setNameInput] = useState(() => getSavedVisitorName());
   const [visitorName, setVisitorName] = useState('');
   const [nicknameInput, setNicknameInput] = useState('');
@@ -104,6 +105,7 @@ export function App() {
       if (data?.isOwner) {
         setStage('book');
       } else if (wantsOwner) {
+        setStage('login');
         setShowPinModal(true);
       } else if (data?.activeVisitorId && getSavedVisitorToken()) {
         const selfEntry = data.entries.find((e) => e.id === data.activeVisitorId);
@@ -407,6 +409,17 @@ export function App() {
               Try again
             </button>
           </div>
+        ) : stage === 'intro' ? (
+          <WelcomeIntro
+            ownerName={ownerName}
+            coverPhotoUrl={book?.ownerPhotos?.[0]?.url || SLAM_BOOK_CONFIG.ownerPhotoPath}
+            galleryPhotos={book?.ownerPhotos?.length ? book.ownerPhotos : manifestPhotos}
+            onBegin={() => setStage('login')}
+            onOpenOwnerPin={() => {
+              setPinError('');
+              setShowPinModal(true);
+            }}
+          />
         ) : stage === 'login' ? (
           <section className="entry-screen">
             <div className="login-book-preview" aria-hidden="true">
