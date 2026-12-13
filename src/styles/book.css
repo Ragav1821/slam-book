@@ -4542,6 +4542,172 @@ img {
   gap: 6px;
 }
 
+.keepsake-owner-signature-img {
+  display: block;
+  width: auto;
+  height: clamp(32px, 5.2dvh, 46px);
+  max-width: 150px;
+  object-fit: contain;
+  margin: 2px auto 0;
+  pointer-events: none;
+  user-select: none;
+}
+
+.greeting-card-overlay[data-keepsake-theme='royal-navy'] .keepsake-owner-signature-img,
+.greeting-card-overlay[data-keepsake-theme='dark-neon'] .keepsake-owner-signature-img {
+  filter: brightness(0) invert(0.95) sepia(0.18);
+}
+
+.keepsake-p3-quote-preview {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 4px;
+  padding: 6px 8px;
+  border-radius: 7px;
+  background: rgba(0, 0, 0, 0.05);
+  border: 1px dashed var(--ks-border-inner);
+}
+
+.keepsake-p3-quote-preview p {
+  margin: 0;
+  font-size: 0.76rem;
+  font-style: italic;
+  color: var(--ks-ink);
+  line-height: 1.35;
+}
+
+.song-lang-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.song-lang-tab {
+  min-height: 28px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--ks-border-inner);
+  background: var(--ks-chip-bg);
+  color: var(--ks-ink);
+  font-size: 0.74rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.song-lang-tab.is-active {
+  background: var(--ks-accent);
+  color: var(--ks-surface-a);
+  border-color: var(--ks-accent);
+}
+
+.song-search-bar {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.song-search-icon {
+  position: absolute;
+  left: 9px;
+  color: #5b6675;
+  pointer-events: none;
+}
+
+.song-search-input {
+  padding-left: 28px;
+}
+
+.song-library-list {
+  max-height: 158px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--ks-gold) transparent;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding-right: 2px;
+}
+
+.song-library-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 7px;
+  border-radius: 8px;
+  border: 1px solid var(--ks-border-inner);
+  background: var(--ks-chip-bg);
+  color: var(--ks-ink);
+  text-align: left;
+  cursor: pointer;
+}
+
+.song-library-item.is-selected {
+  border-color: var(--ks-gold);
+  box-shadow: 0 0 0 1.5px var(--ks-gold);
+}
+
+.song-item-thumb {
+  width: 34px;
+  height: 34px;
+  border-radius: 5px;
+  overflow: hidden;
+  background: #143625;
+  color: #ebd082;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.song-item-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.song-item-meta {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.song-item-meta strong {
+  font-size: 0.78rem;
+  color: var(--ks-ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.song-item-meta span {
+  font-size: 0.7rem;
+  color: var(--ks-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.song-item-state {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--ks-accent);
+  flex-shrink: 0;
+}
+
+.song-empty-filter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px;
+  font-size: 0.76rem;
+  color: var(--ks-muted);
+}
+
 .keepsake-helper-msg {
   font-size: 0.74rem;
   font-weight: 600;

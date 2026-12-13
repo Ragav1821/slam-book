@@ -42,13 +42,19 @@ export interface WaxSealStyle {
   tint: string;
 }
 
+export type SongLanguage = 'Tamil' | 'Malayalam' | 'English' | 'Telugu';
+
 export interface SpotifyTrackDedication {
   trackId: string;
   url: string;
   title: string;
   artist: string;
+  language?: SongLanguage;
+  note?: string;
   artworkUrl?: string;
 }
+
+export const SONG_LANGUAGES: SongLanguage[] = ['Tamil', 'Malayalam', 'English', 'Telugu'];
 
 export interface CardPersonalization {
   themeId: CardThemeId;
@@ -209,38 +215,230 @@ export const DEFAULT_THREE_WORD_TAGS: string[] = [
   'Heartfelt, Bright, Classic',
 ];
 
-export const DEFAULT_SPOTIFY_SONGS: SpotifyTrackDedication[] = [
+export const MULTILINGUAL_FRIENDSHIP_SONGS: SpotifyTrackDedication[] = [
+  // Tamil
+  {
+    trackId: '3TK8FQoD34GjDnLJ3JYoj7',
+    url: 'https://open.spotify.com/track/3TK8FQoD34GjDnLJ3JYoj7',
+    title: 'Mustafa Mustafa',
+    artist: 'A.R. Rahman',
+    language: 'Tamil',
+    note: 'Kadhal Desam • Evergreen friendship anthem',
+    artworkUrl: 'https://image-cdn-ak.spotifycdn.com/image/ab67616d00001e02964d6b6215ac9d2c6ecdf2d0',
+  },
+  {
+    trackId: '5J54BQaWDzM60dtBthIGy4',
+    url: 'https://open.spotify.com/track/5J54BQaWDzM60dtBthIGy4',
+    title: 'Natpe Thunai (Title Track) - From "Natpe Thunai"',
+    artist: 'Hiphop Tamizha',
+    language: 'Tamil',
+    note: 'Natpe Thunai • Celebrating true friendship',
+    artworkUrl: 'https://image-cdn-ak.spotifycdn.com/image/ab67616d00001e02d0f1de0fe90bb5a7100a7338',
+  },
+  {
+    trackId: '0uVrPeEM1Q02sbGA3zJ3CC',
+    url: 'https://open.spotify.com/track/0uVrPeEM1Q02sbGA3zJ3CC',
+    title: 'Nanbane',
+    artist: 'Yuvan Shankar Raja',
+    language: 'Tamil',
+    note: 'Soulful buddy bond',
+    artworkUrl: 'https://image-cdn-ak.spotifycdn.com/image/ab67616d00001e02cc92b33fd12084aed031efb2',
+  },
+  {
+    trackId: '2MTK4rVDnN4pjHkKt6HI44',
+    url: 'https://open.spotify.com/track/2MTK4rVDnN4pjHkKt6HI44',
+    title: 'Yaaro - From "Chennai-600028"',
+    artist: 'Yuvan Shankar Raja, S.P.B.',
+    language: 'Tamil',
+    note: 'Chennai 600028 • Gang & nostalgia',
+    artworkUrl: 'https://image-cdn-ak.spotifycdn.com/image/ab67616d00001e021c11024ef299d9aa5b16512b',
+  },
+  {
+    trackId: '0Re7QUBo5IgN9lUXcuz2Uo',
+    url: 'https://open.spotify.com/track/0Re7QUBo5IgN9lUXcuz2Uo',
+    title: 'Hey Goodbye Nanba',
+    artist: 'A.R. Rahman, Karthik',
+    language: 'Tamil',
+    note: 'Aayitha Ezhuthu • Friends parting ways',
+    artworkUrl: 'https://image-cdn-ak.spotifycdn.com/image/ab67616d00001e02eb44b020f67711a9ea2d596a',
+  },
+  {
+    trackId: '3PPKGIG8FHOpJP5yArO5E9',
+    url: 'https://open.spotify.com/track/3PPKGIG8FHOpJP5yArO5E9',
+    title: 'Taxi Taxi',
+    artist: 'A.R. Rahman',
+    language: 'Tamil',
+    note: 'Sakkarakatti • Carefree youth vibe',
+    artworkUrl: 'https://image-cdn-ak.spotifycdn.com/image/ab67616d00001e025daa7c973a544addb9d004ae',
+  },
+  // Malayalam
+  {
+    trackId: '1cWToyCkn5gg16WS18CNxu',
+    url: 'https://open.spotify.com/track/1cWToyCkn5gg16WS18CNxu',
+    title: 'Oru Naal Annorunaal (from "Four Friends")',
+    artist: 'M. Jayachandran, Karthik',
+    language: 'Malayalam',
+    note: 'Four Friends • Warm memories together',
+    artworkUrl: 'https://image-cdn-ak.spotifycdn.com/image/ab67616d00001e026a2d18b312abfd1102d3e46a',
+  },
+  {
+    trackId: '7wWyH292esGxe9QF7cOJJq',
+    url: 'https://open.spotify.com/track/7wWyH292esGxe9QF7cOJJq',
+    title: 'Thodakkam Mangalyam',
+    artist: 'Gopi Sundar, Vijay Yesudas',
+    language: 'Malayalam',
+    note: 'Bangalore Days • Celebration with friends',
+    artworkUrl: 'https://image-cdn-ak.spotifycdn.com/image/ab67616d00001e021bf494b5d7ba3755887a8c45',
+  },
+  {
+    trackId: '2n46SeXId7o9WvXTFgRO8B',
+    url: 'https://open.spotify.com/track/2n46SeXId7o9WvXTFgRO8B',
+    title: 'Entammede Jimikki Kammal',
+    artist: 'Shaan Rahman, Vineeth Sreenivasan',
+    language: 'Malayalam',
+    note: 'College fun & campus energy',
+    artworkUrl: 'https://image-cdn-ak.spotifycdn.com/image/ab67616d00001e028c51da12e8d979791cfb7a95',
+  },
+  {
+    trackId: '7zxHiMmVLt4LGWpOMqOpUh',
+    url: 'https://open.spotify.com/track/7zxHiMmVLt4LGWpOMqOpUh',
+    title: 'Aethu Kari Raavilum - From "Bangalore Days"',
+    artist: 'Gopi Sundar',
+    language: 'Malayalam',
+    note: 'Bangalore Days • Late-night drive vibe',
+    artworkUrl: 'https://image-cdn-ak.spotifycdn.com/image/ab67616d00001e029777ef2c141fca3e78d0b1ff',
+  },
+  {
+    trackId: '1a1xLj9W8libnO9PvJf6ao',
+    url: 'https://open.spotify.com/track/1a1xLj9W8libnO9PvJf6ao',
+    title: 'Illuminati',
+    artist: 'Sushin Shyam, Dabzee',
+    language: 'Malayalam',
+    note: 'Aavesham • Hype squad anthem',
+    artworkUrl: 'https://image-cdn-fa.spotifycdn.com/image/ab67616d00001e021d93bb16bf3025587d001f45',
+  },
+  {
+    trackId: '7zpXvT9cxrxPealCnxgUwN',
+    url: 'https://open.spotify.com/track/7zpXvT9cxrxPealCnxgUwN',
+    title: 'Uyiril Thodum',
+    artist: 'Sushin Shyam',
+    language: 'Malayalam',
+    note: 'Kumbalangi Nights • Heartfelt connection',
+    artworkUrl: 'https://image-cdn-ak.spotifycdn.com/image/ab67616d00001e022218f3970ac9dd6a7ef85d37',
+  },
+  // English
+  {
+    trackId: '3B5UbSndRz907IZhhmUfLi',
+    url: 'https://open.spotify.com/track/3B5UbSndRz907IZhhmUfLi',
+    title: 'Count on Me',
+    artist: 'Bruno Mars',
+    language: 'English',
+    note: 'True friends always show up',
+    artworkUrl: 'https://image-cdn-ak.spotifycdn.com/image/ab67616d00001e028a9eb5a1f701d1d367a5ea10',
+  },
   {
     trackId: '2JzZzZUQj3Qff7wapcbKjc',
     url: 'https://open.spotify.com/track/2JzZzZUQj3Qff7wapcbKjc',
-    title: 'See You Again',
-    artist: 'Wiz Khalifa ft. Charlie Puth',
+    title: 'See You Again (feat. Charlie Puth)',
+    artist: 'Wiz Khalifa, Charlie Puth',
+    language: 'English',
+    note: 'Memories & lifelong journeys',
+    artworkUrl: 'https://image-cdn-ak.spotifycdn.com/image/ab67616d00001e024e5df11b17b2727da2b718d8',
   },
   {
-    trackId: '1HNkqx9DXdgi1COSRbLtqQ',
-    url: 'https://open.spotify.com/track/1HNkqx9DXdgi1COSRbLtqQ',
+    trackId: '1HNkqx9Ahdgi1Ixy2xkKkL',
+    url: 'https://open.spotify.com/track/1HNkqx9Ahdgi1Ixy2xkKkL',
     title: 'Photograph',
     artist: 'Ed Sheeran',
+    language: 'English',
+    note: 'Keeping memories in frames',
+    artworkUrl: 'https://image-cdn-ak.spotifycdn.com/image/ab67616d00001e0213b3e37318a0c247b550bccd',
   },
   {
-    trackId: '7lvDsmTRXFE3dK4OjvRiWB',
-    url: 'https://open.spotify.com/track/7lvDsmTRXFE3dK4OjvRiWB',
-    title: 'Count on Me',
-    artist: 'Bruno Mars',
+    trackId: '08bNPGLD8AhKpnnERrAc6G',
+    url: 'https://open.spotify.com/track/08bNPGLD8AhKpnnERrAc6G',
+    title: 'FRIENDS',
+    artist: 'Marshmello, Anne-Marie',
+    language: 'English',
+    note: 'Upbeat friend energy',
+    artworkUrl: 'https://image-cdn-ak.spotifycdn.com/image/ab67616d00001e02569f64493ca55cd96fdee412',
   },
   {
     trackId: '3AJwUDP919kvQ9QcozQPxg',
     url: 'https://open.spotify.com/track/3AJwUDP919kvQ9QcozQPxg',
     title: 'Yellow',
     artist: 'Coldplay',
+    language: 'English',
+    note: 'Warm nostalgic classic',
+    artworkUrl: 'https://image-cdn-ak.spotifycdn.com/image/ab67616d00001e029164bafe9aaa168d93f4816a',
   },
   {
     trackId: '6Qyc6fS4DsZjB2mRW9DsQs',
     url: 'https://open.spotify.com/track/6Qyc6fS4DsZjB2mRW9DsQs',
     title: 'Iris',
     artist: 'Goo Goo Dolls',
+    language: 'English',
+    note: 'Timeless emotional classic',
+    artworkUrl: 'https://image-cdn-ak.spotifycdn.com/image/ab67616d00001e02eda9478c39a21e1cdc6609ca',
+  },
+  // Telugu
+  {
+    trackId: '6h5vL07MyGY6WdWPYK4IMG',
+    url: 'https://open.spotify.com/track/6h5vL07MyGY6WdWPYK4IMG',
+    title: 'Dosti (From "Rrr")',
+    artist: 'M.M. Keeravaani, Hemachandra',
+    language: 'Telugu',
+    note: 'RRR • Iconic friendship celebration',
+    artworkUrl: 'https://image-cdn-ak.spotifycdn.com/image/ab67616d00001e02c3492c58ad283ca245967344',
+  },
+  {
+    trackId: '7BG1QTHxJk2pctOgMDDCXi',
+    url: 'https://open.spotify.com/track/7BG1QTHxJk2pctOgMDDCXi',
+    title: 'Oka Life (From “Oopiri”)',
+    artist: 'Gopi Sundar, Karthik',
+    language: 'Telugu',
+    note: 'Oopiri • Living life together',
+    artworkUrl: 'https://image-cdn-ak.spotifycdn.com/image/ab67616d00001e025bf9f98327aaf9b5ddda8eea',
+  },
+  {
+    trackId: '5SDDK2Gq4Ag9uCzbKiQZt0',
+    url: 'https://open.spotify.com/track/5SDDK2Gq4Ag9uCzbKiQZt0',
+    title: 'Happy',
+    artist: 'Yuvan Shankar Raja, Karthik',
+    language: 'Telugu',
+    note: 'Happy • College days & joy',
+    artworkUrl: 'https://image-cdn-ak.spotifycdn.com/image/ab67616d00001e020f5dbc1af02bd63b5f7b8a32',
+  },
+  {
+    trackId: '2wEwVATzTi0EVoLLdZ1sTC',
+    url: 'https://open.spotify.com/track/2wEwVATzTi0EVoLLdZ1sTC',
+    title: 'O My Brotheru',
+    artist: 'Devi Sri Prasad',
+    language: 'Telugu',
+    note: 'Arya 2 • Brotherhood anthem',
+    artworkUrl: 'https://image-cdn-fa.spotifycdn.com/image/ab67616d00001e02dd7d99aed76d6b7596564aa0',
+  },
+  {
+    trackId: '30l29SaHTI40nJGb0B28Sg',
+    url: 'https://open.spotify.com/track/30l29SaHTI40nJGb0B28Sg',
+    title: 'Life Ante Itta Vundaala',
+    artist: 'Devi Sri Prasad',
+    language: 'Telugu',
+    note: 'Carefree good-times celebration',
+    artworkUrl: 'https://image-cdn-ak.spotifycdn.com/image/ab67616d00001e02ca7657b39be69ec8474228ca',
+  },
+  {
+    trackId: '6WQcCaXK4B1MYEMiV90j1O',
+    url: 'https://open.spotify.com/track/6WQcCaXK4B1MYEMiV90j1O',
+    title: 'Vachindamma',
+    artist: 'Gopi Sundar, Sid Sriram',
+    language: 'Telugu',
+    note: 'Warmth & fond memories',
+    artworkUrl: 'https://image-cdn-ak.spotifycdn.com/image/ab67616d00001e02d36ad1902c1eb3edc2639e4b',
   },
 ];
+
+export const DEFAULT_SPOTIFY_SONGS: SpotifyTrackDedication[] = MULTILINGUAL_FRIENDSHIP_SONGS;
 
 export function stableHash(input: string): number {
   const clean = input.trim();
@@ -406,7 +604,7 @@ export function extractSpotifyTrackId(rawInput: string): string | null {
   try {
     const url = new URL(trimmed);
     if (!/open\.spotify\.com$/i.test(url.hostname)) return null;
-    const match = /\/(?:intl-[a-z-]+\/)?track\/([A-Za-z0-9]{22})/i.exec(url.pathname);
+    const match = /\/(?:intl-[a-z-]+\/)?(?:embed\/)?track\/([A-Za-z0-9]{22})/i.exec(url.pathname);
     return match ? match[1] : null;
   } catch {
     return null;

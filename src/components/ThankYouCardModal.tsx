@@ -10,6 +10,7 @@ import {
   Heart,
   Music,
   Palette,
+  Search,
   Share2,
   Sparkles,
 } from 'lucide-react';
@@ -17,10 +18,11 @@ import { soundEngine } from '../audio/soundEngine';
 import { CARD_THANK_YOU } from '../constants/cardQuotes';
 import {
   CARD_THEMES,
-  DEFAULT_SPOTIFY_SONGS,
   FRIENDSHIP_EMBLEMS,
   MOOD_HOBBY_EMBLEMS,
+  MULTILINGUAL_FRIENDSHIP_SONGS,
   QUOTE_STYLES,
+  SONG_LANGUAGES,
   WAX_SEALS,
   extractSpotifyTrackId,
   extractVisitorHighlights,
@@ -33,6 +35,7 @@ import {
   type CardPersonalization,
   type CardThemeId,
   type QuoteStyleId,
+  type SongLanguage,
 } from '../constants/cardKeepsake';
 import { formatOwnerReadableName } from '../config';
 import type { VisitorEntry } from '../types';
@@ -119,6 +122,9 @@ export const ThankYouCardModal: React.FC<ThankYouCardModalProps> = ({
   const [spotifyMessage, setSpotifyMessage] = useState('');
   const [showSpotifyEmbed, setShowSpotifyEmbed] = useState(false);
   const [artworkFailed, setArtworkFailed] = useState(false);
+  const [ownerSigFailed, setOwnerSigFailed] = useState(false);
+  const [selectedSongLang, setSelectedSongLang] = useState<SongLanguage | 'All'>('Tamil');
+  const [songSearch, setSongSearch] = useState('');
 
   const [showPetals, setShowPetals] = useState(false);
   const [downloading, setDownloading] = useState(false);
@@ -168,8 +174,11 @@ export const ThankYouCardModal: React.FC<ThankYouCardModalProps> = ({
     const loaded = loadCardPersonalization(effectiveSeed);
     setPersonalization(loaded);
     setSpotifyInput(loaded.spotifyTrack.url);
+    setSelectedSongLang(loaded.spotifyTrack.language || 'Tamil');
+    setSongSearch('');
     setSpotifyMessage('');
     setArtworkFailed(false);
+    setOwnerSigFailed(false);
     setShowSpotifyEmbed(false);
     setActivePage(0);
     setCoverImgFailed(false);
@@ -268,6 +277,22 @@ export const ThankYouCardModal: React.FC<ThankYouCardModalProps> = ({
     const list = activeQuoteStyle.quotes;
     return list[((personalization.quoteIndex % list.length) + list.length) % list.length];
   }, [activeQuoteStyle, personalization.quoteIndex]);
+
+  const filteredSongs = useMemo(() => {
+    const q = songSearch.trim().toLowerCase();
+    return MULTILINGUAL_FRIENDSHIP_SONGS.filter((song) => {
+      if (selectedSongLang !== 'All' && song.language !== selectedSongLang) {
+        return false;
+      }
+      if (!q) return true;
+      return (
+        song.title.toLowerCase().includes(q) ||
+        song.artist.toLowerCase().includes(q) ||
+        (song.note || '').toLowerCase().includes(q) ||
+        (song.language || '').toLowerCase().includes(q)
+      );
+    });
+  }, [selectedSongLang, songSearch]);
 
   const petals = useMemo(
     () =>
@@ -559,6 +584,16 @@ export const ThankYouCardModal: React.FC<ThankYouCardModalProps> = ({
                     </div>
                     <div className="keepsake-closing-copy">
                       <p className="card-thankyou-note">{CARD_THANK_YOU}</p>
+                      {!ownerSigFailed && (
+                        <img
+                          src="/owner-signature.png"
+                          alt={`${keepsakeOwner}'s handwritten signature`}
+                          className="keepsake-owner-signature-img"
+                          draggable={false}
+                          onContextMenu={(e) => e.preventDefault()}
+                          onError={() => setOwnerSigFailed(true)}
+                        />
+                      )}
                       <span className="card-signature-line">
                         With love, {keepsakeOwner} 💛
                       </span>
@@ -579,7 +614,7 @@ export const ThankYouCardModal: React.FC<ThankYouCardModalProps> = ({
                     </p>
                   </div>
 
-                  {/* Theme swatches */}
+                  {/* Theme & Friendship Emblem selectors */}
                   <div className="keepsake-control-group">
                     <label className="keepsake-control-label">
                       <Palette size={13} />
@@ -610,6 +645,32 @@ export const ThankYouCardModal: React.FC<ThankYouCardModalProps> = ({
                             }}
                           />
                           <span>{theme.shortLabel}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="keepsake-control-group">
+                    <label className="keepsake-control-label">
+                      <Sparkles size={13} />
+                      <span>Friendship Emblem</span>
+                    </label>
+                    <div className="keepsake-chip-wrap">
+                      {FRIENDSHIP_EMBLEMS.map((em) => (
+                        <button
+                          key={em.id}
+                          type="button"
+                          disabled={readOnly}
+                          data-testid={`emblem-option-${em.id}`}
+                          className={`keepsake-choice-pill ${
+                            personalization.emblemId === em.id ? 'is-selected' : ''
+                          }`}
+                          onClick={() =>
+                            updatePersonalization((prev) => ({ ...prev, emblemId: em.id }))
+                          }
+                        >
+                          <CardEmblemArtwork emblemId={em.id} size={15} />
+                          <span>{em.label}</span>
                         </button>
                       ))}
                     </div>
@@ -691,7 +752,7 @@ export const ThankYouCardModal: React.FC<ThankYouCardModalProps> = ({
                     </div>
 
                     <div className="keepsake-control-group">
-                      <label className="keepsake-control-label">Quote Style</label>
+                      <label className="keepsake-control-label">Quote Style &amp; Selection</label>
                       <div className="keepsake-chip-wrap">
                         {QUOTE_STYLES.map((qs) => (
                           <button
@@ -713,6 +774,18 @@ export const ThankYouCardModal: React.FC<ThankYouCardModalProps> = ({
                           </button>
                         ))}
                       </div>
+                      <div className="keepsake-p3-quote-preview">
+                        <p>&ldquo;{activeQuote}&rdquo;</p>
+                        {!readOnly && (
+                          <button
+                            type="button"
+                            className="keepsake-mini-btn"
+                            onClick={handleCycleQuote}
+                          >
+                            Next quote ✨
+                          </button>
+                        )}
+                      </div>
                     </div>
                   </div>
 
@@ -730,46 +803,126 @@ export const ThankYouCardModal: React.FC<ThankYouCardModalProps> = ({
                     />
                   </div>
 
-                  {/* Spotify friendship song dedication */}
+                  {/* Multilingual Spotify friendship song collection */}
                   <div className="keepsake-control-group keepsake-spotify-box">
-                    <label className="keepsake-control-label" htmlFor="spotify-link-input">
+                    <label className="keepsake-control-label" htmlFor="spotify-song-search">
                       <Music size={13} />
-                      <span>Spotify Friendship Song Dedication</span>
+                      <span>Multilingual Friendship Songs &amp; Spotify Dedication</span>
                     </label>
 
                     {!readOnly && (
                       <>
-                        <div className="keepsake-chip-wrap">
-                          {DEFAULT_SPOTIFY_SONGS.map((song) => (
+                        <div className="song-lang-tabs" role="tablist" aria-label="Song languages">
+                          {SONG_LANGUAGES.map((lang) => (
                             <button
-                              key={song.trackId}
+                              key={lang}
                               type="button"
-                              className={`keepsake-choice-pill ${
-                                personalization.spotifyTrack.trackId === song.trackId
-                                  ? 'is-selected'
-                                  : ''
+                              role="tab"
+                              aria-selected={selectedSongLang === lang}
+                              data-testid={`song-lang-${lang.toLowerCase()}`}
+                              className={`song-lang-tab ${
+                                selectedSongLang === lang ? 'is-active' : ''
                               }`}
-                              onClick={() => {
-                                setArtworkFailed(false);
-                                setSpotifyInput(song.url);
-                                setSpotifyMessage('');
-                                updatePersonalization((prev) => ({
-                                  ...prev,
-                                  spotifyTrack: { ...song },
-                                }));
-                              }}
+                              onClick={() => setSelectedSongLang(lang)}
                             >
-                              🎵 {song.title}
+                              {lang}
                             </button>
                           ))}
+                          <button
+                            type="button"
+                            role="tab"
+                            aria-selected={selectedSongLang === 'All'}
+                            data-testid="song-lang-all"
+                            className={`song-lang-tab ${
+                              selectedSongLang === 'All' ? 'is-active' : ''
+                            }`}
+                            onClick={() => setSelectedSongLang('All')}
+                          >
+                            All
+                          </button>
+                        </div>
+
+                        <div className="song-search-bar">
+                          <Search size={14} className="song-search-icon" aria-hidden="true" />
+                          <input
+                            id="spotify-song-search"
+                            type="search"
+                            className="keepsake-input song-search-input"
+                            placeholder={`Search ${selectedSongLang === 'All' ? 'all' : selectedSongLang} friendship songs or artists...`}
+                            value={songSearch}
+                            onChange={(e) => setSongSearch(e.target.value)}
+                          />
+                        </div>
+
+                        <div className="song-library-list" data-testid="song-library-list">
+                          {filteredSongs.length > 0 ? (
+                            filteredSongs.map((song) => {
+                              const isSelected =
+                                personalization.spotifyTrack.trackId === song.trackId;
+                              return (
+                                <button
+                                  key={`${song.language}-${song.trackId}`}
+                                  type="button"
+                                  data-testid={`song-item-${song.trackId}`}
+                                  className={`song-library-item ${isSelected ? 'is-selected' : ''}`}
+                                  onClick={() => {
+                                    setArtworkFailed(false);
+                                    setSpotifyInput(song.url);
+                                    setSpotifyMessage(`${song.language} track selected ✓`);
+                                    updatePersonalization((prev) => ({
+                                      ...prev,
+                                      spotifyTrack: { ...song },
+                                    }));
+                                  }}
+                                >
+                                  <div className="song-item-thumb">
+                                    {song.artworkUrl ? (
+                                      <img
+                                        src={song.artworkUrl}
+                                        alt=""
+                                        loading="lazy"
+                                        crossOrigin="anonymous"
+                                      />
+                                    ) : (
+                                      <Disc3 size={18} />
+                                    )}
+                                  </div>
+                                  <div className="song-item-meta">
+                                    <strong>{song.title}</strong>
+                                    <span>
+                                      {song.artist}
+                                      {song.language ? ` • ${song.language}` : ''}
+                                    </span>
+                                  </div>
+                                  <span className="song-item-state">
+                                    {isSelected ? 'Selected ✓' : 'Select'}
+                                  </span>
+                                </button>
+                              );
+                            })
+                          ) : (
+                            <div className="song-empty-filter">
+                              <span>No matching songs in {selectedSongLang}.</span>
+                              {selectedSongLang !== 'All' && (
+                                <button
+                                  type="button"
+                                  className="keepsake-mini-btn"
+                                  onClick={() => setSelectedSongLang('All')}
+                                >
+                                  Search all languages
+                                </button>
+                              )}
+                            </div>
+                          )}
                         </div>
 
                         <div className="keepsake-spotify-input-row">
                           <input
                             id="spotify-link-input"
                             type="url"
+                            aria-label="Paste Spotify track or embed link"
                             className="keepsake-input"
-                            placeholder="Paste Spotify track link (open.spotify.com/track/...)"
+                            placeholder="Or paste Spotify track / embed URL..."
                             value={spotifyInput}
                             onChange={(e) => setSpotifyInput(e.target.value)}
                           />
@@ -944,6 +1097,16 @@ export const ThankYouCardModal: React.FC<ThankYouCardModalProps> = ({
                   </div>
 
                   <div className="keepsake-final-signoff">
+                    {!ownerSigFailed && (
+                      <img
+                        src="/owner-signature.png"
+                        alt={`${keepsakeOwner}'s handwritten signature`}
+                        className="keepsake-owner-signature-img"
+                        draggable={false}
+                        onContextMenu={(e) => e.preventDefault()}
+                        onError={() => setOwnerSigFailed(true)}
+                      />
+                    )}
                     <span className="card-signature-line">With love, {keepsakeOwner} 💛</span>
                     <span className="keepsake-final-stamp">
                       📅 {istMeta.date} • 🕒 {istMeta.time} • {seqLabel}
