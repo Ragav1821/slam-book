@@ -1,0 +1,52 @@
+name: Recover Live Render Data
+
+on:
+  workflow_dispatch:
+    inputs:
+      live_url:
+        description: Live Render application URL (read-only export)
+        required: true
+        default: https://slam-book-fnjf.onrender.com
+
+permissions:
+  contents: read
+
+jobs:
+  recover:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout recovery script
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Run read-only live data recovery & validation
+        env:
+          LIVE_URL: ${{ inputs.live_url }}
+          SLAMBOOK_OWNER_PIN: ${{ secrets.SLAMBOOK_OWNER_PIN }}
+          EXPORT_DIR: recovery-export
+        run: node scripts/recover-render-data.mjs
+
+      - name: Publish recovery report summary
+        if: always() && hashFiles('recovery-export/recovery-report.md') != ''
+        run: cat recovery-export/recovery-report.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Verify ZIP-ready export contents
+        run: |
+          test -f recovery-export/visitors.json
+          test -f recovery-export/settings.json
+          test -f recovery-export/manifest.json
+          test -f recovery-export/recovery-report.md
+          test -d recovery-export/media
+          echo "Export directory validated successfully."
+
+      - name: Upload recovery ZIP artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: slam-book-live-recovery
+          path: recovery-export/
+          retention-days: 30
+          if-no-files-found: error

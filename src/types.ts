@@ -32,6 +32,12 @@ export interface VisitorEntry {
   canRead: boolean;
 }
 
+export interface TrashedVisitorEntry extends VisitorEntry {
+  deletedAt: string;
+  permanentDeletePending?: boolean;
+  hasDeletedMedia?: boolean;
+}
+
 export interface BookResponse {
   ownerName: string;
   ownerPhotos: OwnerPhoto[];
@@ -39,4 +45,96 @@ export interface BookResponse {
   isOwner: boolean;
   activeVisitorId: string | null;
   entries: VisitorEntry[];
+}
+
+export interface BackupRunInfo {
+  id: string;
+  backupType: string;
+  triggerSource: string;
+  status: string;
+  storageBucket: string | null;
+  storagePath: string | null;
+  visitorsActiveCount: number;
+  visitorsTrashedCount: number;
+  mediaCount: number;
+  archiveByteSize: number | null;
+  archiveSha256: string | null;
+  errorDetails: string | null;
+  startedAt: string;
+  completedAt: string | null;
+}
+
+export interface RestoreRunInfo {
+  id: string;
+  restoreSource: string;
+  sourceFilename: string | null;
+  archiveSha256: string | null;
+  status: string;
+  recordsRestored: number;
+  recordsSkipped: number;
+  mediaRestored: number;
+  settingsUpdated: boolean;
+  errorDetails: string | null;
+  startedAt: string;
+  completedAt: string | null;
+}
+
+export interface BackupRetentionPolicy {
+  retentionDays: number;
+  keepLatest: number;
+  maxBackupBytes: number;
+  encryptionConfigured: boolean;
+}
+
+export interface RestoreDryRunResult {
+  dryRun: true;
+  valid: boolean;
+  summary: {
+    backupId: string;
+    backupCreatedAt: string;
+    backupScope?: string;
+    dataOnly?: boolean;
+    includesEncryptedSecrets?: boolean;
+    archiveSha256: string;
+    archiveByteSize: number;
+    totalVisitorsInArchive: number;
+    visitorsToRestoreCount: number;
+    visitorsSkippedCount: number;
+    mediaToRestoreCount: number;
+    mediaPhysicalUploadsCount: number;
+    mediaSkippedCount: number;
+    secretsStatus: string;
+  };
+  visitorsToRestore: Array<{
+    id: string;
+    name: string;
+    locked: boolean;
+    deletedAt: string | null;
+    pageCount: number;
+    hasPhoto: boolean;
+  }>;
+  visitorsSkipped: Array<{
+    id: string;
+    name: string;
+    reason: string;
+    message: string;
+  }>;
+  mediaToRestoreCount: number;
+  mediaSkippedCount: number;
+  secretsStatus: string;
+  warnings: string[];
+}
+
+export interface RestoreExecuteResult {
+  dryRun: false;
+  restored: boolean;
+  restoreRun: RestoreRunInfo;
+  summary: RestoreDryRunResult['summary'] & {
+    recordsRestored: number;
+    recordsSkipped: number;
+    mediaRestored: number;
+    settingsUpdated: boolean;
+  };
+  skippedVisitors: Array<{ id: string; name: string; reason: string; message: string }>;
+  warnings: string[];
 }

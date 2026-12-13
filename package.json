@@ -13,9 +13,11 @@
     "prepare:photos": "node scripts/prepare-photos.mjs"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.120.0",
     "express": "^5.1.0",
     "html-to-image": "^1.11.13",
     "lucide-react": "^0.511.0",
+    "pg": "^8.23.1",
     "react": "^19.1.0",
     "react-dom": "^19.1.0"
   },

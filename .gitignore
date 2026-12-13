@@ -20,6 +20,7 @@ cover image/
 .env
 .env.*
 !.env.example
+.env.supabase-test
 
 # Logs & caches
 logs/

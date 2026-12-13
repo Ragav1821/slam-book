@@ -1,0 +1,43 @@
+name: Daily Private Cloud Backup
+
+on:
+  schedule:
+    # Run daily at 02:15 UTC
+    - cron: '15 2 * * *'
+  workflow_dispatch:
+    inputs:
+      retention_days:
+        description: Delete cloud backups older than N days (beyond minimum keep count)
+        required: false
+        default: '30'
+      keep_latest:
+        description: Minimum number of recent completed backups to keep regardless of age
+        required: false
+        default: '7'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: slam-book-daily-backup
+  cancel-in-progress: false
+
+jobs:
+  daily-backup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Execute private cloud backup & retention cleanup
+        env:
+          LIVE_URL: ${{ secrets.SLAMBOOK_LIVE_URL }}
+          SLAMBOOK_OWNER_PIN: ${{ secrets.SLAMBOOK_OWNER_PIN }}
+          BACKUP_RETENTION_DAYS: ${{ github.event.inputs.retention_days || vars.BACKUP_RETENTION_DAYS || '30' }}
+          BACKUP_MIN_KEEP: ${{ github.event.inputs.keep_latest || vars.BACKUP_MIN_KEEP || '7' }}
+        run: node scripts/run-daily-backup.mjs

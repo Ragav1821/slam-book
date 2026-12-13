@@ -163,6 +163,13 @@ export const SlamBook: React.FC<SlamBookProps> = ({
 
   const hydratedEntryIdRef = useRef<string | null>(null);
   const saveTimerRef = useRef<number | null>(null);
+  const saveInFlightRef = useRef(false);
+  const queuedSaveRef = useRef(false);
+  const latestDraftRef = useRef<{ pages: SlamPage[]; photo: string | null; nickname: string }>({
+    pages: draftPages,
+    photo: draftPhoto,
+    nickname: draftNickname,
+  });
   const pendingTurnTargetRef = useRef<{ entryId: string; subPageIndex: number } | null>(null);
   const lightboxSwipeStartXRef = useRef<number | null>(null);
 
@@ -177,9 +184,16 @@ export const SlamBook: React.FC<SlamBookProps> = ({
         const incomingPages = activeEntry.pages?.length
           ? activeEntry.pages
           : [{ id: 'page-1', content: '', memory: '', callMe: activeEntry.nickname || '', wish: '', sticker: '' }];
+        const incomingPhoto = activeEntry.photo || null;
+        const incomingNick = activeEntry.nickname || '';
+        latestDraftRef.current = {
+          pages: incomingPages,
+          photo: incomingPhoto,
+          nickname: incomingNick,
+        };
         setDraftPages(incomingPages);
-        setDraftPhoto(activeEntry.photo || null);
-        setDraftNickname(activeEntry.nickname || '');
+        setDraftPhoto(incomingPhoto);
+        setDraftNickname(incomingNick);
       }
     } else {
       hydratedEntryIdRef.current = null;
@@ -590,30 +604,83 @@ export const SlamBook: React.FC<SlamBookProps> = ({
     }
   };
 
+  const flushLatestDraftSave = useCallback(async () => {
+    if (!activeEntry || activeEntry.locked) return;
+    if (saveInFlightRef.current) {
+      queuedSaveRef.current = true;
+      return;
+    }
+
+    saveInFlightRef.current = true;
+    queuedSaveRef.current = false;
+    setSaveStatus('saving');
+    setSaveError('');
+
+    const snapshot = latestDraftRef.current;
+    try {
+      const saved = await saveVisitorDraft(activeEntry.id, {
+        visitorName,
+        nickname: snapshot.nickname,
+        pages: snapshot.pages,
+        photo: snapshot.photo,
+      });
+
+      if (
+        snapshot.photo?.startsWith('data:image/') &&
+        saved?.entry?.photo &&
+        latestDraftRef.current.photo === snapshot.photo
+      ) {
+        latestDraftRef.current = { ...latestDraftRef.current, photo: saved.entry.photo };
+        setDraftPhoto(saved.entry.photo);
+      }
+
+      saveInFlightRef.current = false;
+      if (queuedSaveRef.current) {
+        void flushLatestDraftSave();
+      } else {
+        setSaveStatus('saved');
+      }
+    } catch (err) {
+      saveInFlightRef.current = false;
+      if (queuedSaveRef.current) {
+        void flushLatestDraftSave();
+        return;
+      }
+      setSaveStatus('error');
+      const rawMsg = err instanceof Error ? err.message : 'Could not save draft.';
+      setSaveError(`${rawMsg} Your changes are still safely kept on this page.`);
+    }
+  }, [activeEntry, visitorName]);
+
   const scheduleDraftSave = useCallback(
     (nextPages: SlamPage[], nextPhoto: string | null, nextNickname: string) => {
       if (!activeEntry || activeEntry.locked) return;
+      latestDraftRef.current = { pages: nextPages, photo: nextPhoto, nickname: nextNickname };
       if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
       setSaveStatus('saving');
       setSaveError('');
 
-      saveTimerRef.current = window.setTimeout(async () => {
-        try {
-          await saveVisitorDraft(activeEntry.id, {
-            visitorName,
-            nickname: nextNickname,
-            pages: nextPages,
-            photo: nextPhoto,
-          });
-          setSaveStatus('saved');
-        } catch (err) {
-          setSaveStatus('error');
-          setSaveError(err instanceof Error ? err.message : 'Could not save draft.');
-        }
+      saveTimerRef.current = window.setTimeout(() => {
+        saveTimerRef.current = null;
+        void flushLatestDraftSave();
       }, 450);
     },
-    [activeEntry, visitorName]
+    [activeEntry, flushLatestDraftSave]
   );
+
+  const handleRetrySave = () => {
+    if (saveTimerRef.current) {
+      clearTimeout(saveTimerRef.current);
+      saveTimerRef.current = null;
+    }
+    void flushLatestDraftSave();
+  };
+
+  useEffect(() => {
+    return () => {
+      if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+    };
+  }, []);
 
   const updatePageField = (
     subPageIndex: number,
@@ -700,7 +767,11 @@ export const SlamBook: React.FC<SlamBookProps> = ({
     setLocking(true);
     setSaveError('');
     try {
-      if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+      if (saveTimerRef.current) {
+        clearTimeout(saveTimerRef.current);
+        saveTimerRef.current = null;
+      }
+      queuedSaveRef.current = false;
       const lockedVisitorName = activeEntry.name || visitorName;
       await lockVisitorEntry(activeEntry.id, {
         visitorName,
@@ -708,6 +779,7 @@ export const SlamBook: React.FC<SlamBookProps> = ({
         pages: draftPages,
         photo: draftPhoto,
       });
+      setSaveStatus('saved');
       soundEngine.playLockClick();
       soundEngine.playCoverThump();
       setShowLockConfirm(false);
@@ -1135,15 +1207,24 @@ export const SlamBook: React.FC<SlamBookProps> = ({
               <span className="page-badge">
                 Page {sheetIndex + 1} • Note ({subPageIndex + 1}/{totalSubPages})
               </span>
-              <span className={`autosave-pill status-${saveStatus}`}>
-                {saveStatus === 'saving'
-                  ? 'Saving...'
-                  : saveStatus === 'saved'
-                    ? 'Saved ✓'
-                    : saveStatus === 'error'
-                      ? 'Save issue'
+              {saveStatus === 'error' ? (
+                <button
+                  type="button"
+                  className="autosave-pill status-error retry-pill-btn"
+                  onClick={handleRetrySave}
+                  title="Tap to retry saving"
+                >
+                  Save failed • Retry
+                </button>
+              ) : (
+                <span className={`autosave-pill status-${saveStatus}`}>
+                  {saveStatus === 'saving'
+                    ? 'Saving...'
+                    : saveStatus === 'saved'
+                      ? 'Saved ✓'
                       : 'Draft unlocked'}
-              </span>
+                </span>
+              )}
             </div>
 
             {subPageIndex > 0 && (
@@ -1263,7 +1344,19 @@ export const SlamBook: React.FC<SlamBookProps> = ({
             </div>
           )}
 
-          {saveError && <p className="inline-error-msg">{saveError}</p>}
+          {saveError && (
+            <div className="save-error-banner" role="alert">
+              <p className="inline-error-msg">{saveError}</p>
+              <button
+                type="button"
+                className="retry-save-btn"
+                onClick={handleRetrySave}
+                disabled={saveStatus === 'saving'}
+              >
+                {saveStatus === 'saving' ? 'Retrying...' : 'Retry save'}
+              </button>
+            </div>
+          )}
         </div>
 
         <div className="write-sticky-bottom" data-no-drag="true">
@@ -1460,8 +1553,11 @@ export const SlamBook: React.FC<SlamBookProps> = ({
             <div className="modal-icon-circle danger">
               <Trash2 size={22} />
             </div>
-            <h3>Delete {deleteTarget.name}&apos;s entry?</h3>
-            <p>This permanently removes their pages and photo from your slam book.</p>
+            <h3>Move {deleteTarget.name}&apos;s entry to Trash?</h3>
+            <p>
+              Their pages and photo will be hidden from the slam book and kept safely in Owner Mode Trash until
+              restored or permanently deleted.
+            </p>
             <div className="modal-actions">
               <button
                 type="button"
@@ -1479,7 +1575,7 @@ export const SlamBook: React.FC<SlamBookProps> = ({
                   await onDeleteEntry(target.id);
                 }}
               >
-                Delete permanently
+                Move to Trash
               </button>
             </div>
           </div>

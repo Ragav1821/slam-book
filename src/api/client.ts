@@ -1,4 +1,16 @@
-import type { BookResponse, CustomVideoInfo, OwnerPhoto, SlamPage, VisitorEntry } from '../types';
+import type {
+  BackupRetentionPolicy,
+  BackupRunInfo,
+  BookResponse,
+  CustomVideoInfo,
+  OwnerPhoto,
+  RestoreDryRunResult,
+  RestoreExecuteResult,
+  RestoreRunInfo,
+  SlamPage,
+  TrashedVisitorEntry,
+  VisitorEntry,
+} from '../types';
 
 const OWNER_TOKEN_KEY = 'slambook_owner_token';
 const VISITOR_NAME_KEY = 'slambook_visitor_name';
@@ -14,8 +26,16 @@ export function getSavedOwnerToken(): string | null {
 
 export function setSavedOwnerToken(token: string | null): void {
   try {
-    if (token) localStorage.setItem(OWNER_TOKEN_KEY, token);
-    else localStorage.removeItem(OWNER_TOKEN_KEY);
+    if (token) {
+      localStorage.setItem(OWNER_TOKEN_KEY, token);
+    } else {
+      localStorage.removeItem(OWNER_TOKEN_KEY);
+      if (typeof fetch === 'function') {
+        fetch('/api/owner/logout', { method: 'POST', credentials: 'same-origin' }).catch(
+          () => undefined
+        );
+      }
+    }
   } catch {
     // ignore
   }
@@ -194,9 +214,48 @@ export async function verifyOwnerSession(): Promise<boolean> {
   }
 }
 
-export async function deleteVisitorEntry(id: string): Promise<{ deleted: boolean; id: string }> {
+export async function deleteVisitorEntry(id: string): Promise<{ deleted: boolean; softDeleted?: boolean; id: string }> {
   return apiFetch(`/api/owner/visitors/${encodeURIComponent(id)}`, {
     method: 'DELETE',
+  });
+}
+
+export async function fetchOwnerTrash(): Promise<{ entries: TrashedVisitorEntry[] }> {
+  return apiFetch<{ entries: TrashedVisitorEntry[] }>('/api/owner/trash');
+}
+
+export async function restoreVisitorEntry(
+  id: string
+): Promise<{ restored: boolean; entry: VisitorEntry }> {
+  return apiFetch(`/api/owner/visitors/${encodeURIComponent(id)}/restore`, {
+    method: 'POST',
+  });
+}
+
+export async function restoreVisitorEntriesBulk(
+  ids: string[]
+): Promise<{ restored: VisitorEntry[]; conflicts: Array<{ id: string; reason: string }> }> {
+  return apiFetch('/api/owner/visitors/restore-bulk', {
+    method: 'POST',
+    body: JSON.stringify({ ids }),
+  });
+}
+
+export async function permanentlyDeleteVisitorEntry(
+  id: string
+): Promise<{ permanentlyDeleted: boolean; id: string }> {
+  return apiFetch(`/api/owner/visitors/${encodeURIComponent(id)}/permanent`, {
+    method: 'DELETE',
+    body: JSON.stringify({ confirm: true }),
+  });
+}
+
+export async function permanentlyDeleteVisitorEntriesBulk(
+  ids: string[]
+): Promise<{ deletedIds: string[]; failed: Array<{ id: string; error: string }> }> {
+  return apiFetch('/api/owner/visitors/permanent-delete-bulk', {
+    method: 'POST',
+    body: JSON.stringify({ ids, confirm: true }),
   });
 }
 
@@ -228,6 +287,162 @@ export async function uploadOpeningVideo(
 
 export async function clearOpeningVideo(): Promise<{ cleared: boolean; customVideo: CustomVideoInfo }> {
   return apiFetch('/api/owner/video', { method: 'DELETE' });
+}
+
+export async function fetchOwnerBackups(): Promise<{
+  backupRuns: BackupRunInfo[];
+  restoreRuns: RestoreRunInfo[];
+  policy: BackupRetentionPolicy;
+}> {
+  return apiFetch('/api/owner/backups');
+}
+
+export async function createCloudBackup(): Promise<{
+  created: boolean;
+  backupRun: BackupRunInfo;
+}> {
+  return apiFetch('/api/owner/backups', {
+    method: 'POST',
+    body: JSON.stringify({ backupType: 'manual_cloud', triggerSource: 'manual_owner' }),
+  });
+}
+
+function extractFilenameFromDisposition(headerVal: string | null, fallback: string): string {
+  if (!headerVal) return fallback;
+  const match = /filename="([^"]+)"/i.exec(headerVal);
+  return match?.[1] || fallback;
+}
+
+async function fetchOwnerZipDownload(
+  url: string,
+  options: RequestInit,
+  fallbackFilename: string
+): Promise<{ blob: Blob; filename: string; archiveSha256: string }> {
+  const ownerToken = getSavedOwnerToken();
+  const headers = new Headers(options.headers || {});
+  if (ownerToken && !headers.has('Authorization')) {
+    headers.set('Authorization', `Bearer ${ownerToken}`);
+  }
+  const res = await fetch(url, {
+    ...options,
+    headers,
+    credentials: 'same-origin',
+  });
+  if (!res.ok) {
+    const errJson = await res.json().catch(() => ({}));
+    throw new Error(errJson?.error || `Download failed (${res.status})`);
+  }
+  const blob = await res.blob();
+  const filename = extractFilenameFromDisposition(res.headers.get('Content-Disposition'), fallbackFilename);
+  const archiveSha256 = res.headers.get('X-Archive-Sha256') || '';
+  return { blob, filename, archiveSha256 };
+}
+
+export async function exportFreshBackupZip(): Promise<{
+  blob: Blob;
+  filename: string;
+  archiveSha256: string;
+}> {
+  return fetchOwnerZipDownload(
+    '/api/owner/backups/export',
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ uploadToCloud: false }),
+    },
+    'slambook-backup.zip'
+  );
+}
+
+export async function downloadCloudBackupZip(id: string): Promise<{
+  blob: Blob;
+  filename: string;
+  archiveSha256: string;
+}> {
+  return fetchOwnerZipDownload(
+    `/api/owner/backups/${encodeURIComponent(id)}/download`,
+    { method: 'GET' },
+    `slambook-backup-${id.slice(0, 8)}.zip`
+  );
+}
+
+export async function validateRestoreBackup(params: {
+  file?: File | null;
+  cloudBackupId?: string | null;
+  decryptionKey?: string;
+  restoreSettings?: boolean;
+  restoreEncryptedSecrets?: boolean;
+}): Promise<RestoreDryRunResult> {
+  if (params.file) {
+    const buffer = await params.file.arrayBuffer();
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/zip',
+      'x-archive-filename': params.file.name || 'backup.zip',
+      'x-restore-settings': params.restoreSettings ? 'true' : 'false',
+      'x-restore-secrets': params.restoreEncryptedSecrets ? 'true' : 'false',
+    };
+    if (params.decryptionKey) {
+      headers['x-decryption-key'] = params.decryptionKey;
+    }
+    return apiFetch('/api/owner/restore/validate', {
+      method: 'POST',
+      headers,
+      body: buffer,
+    });
+  }
+  return apiFetch('/api/owner/restore/validate', {
+    method: 'POST',
+    body: JSON.stringify({
+      cloudBackupId: params.cloudBackupId,
+      decryptionKey: params.decryptionKey || undefined,
+      restoreSettings: Boolean(params.restoreSettings),
+      restoreEncryptedSecrets: Boolean(params.restoreEncryptedSecrets),
+    }),
+  });
+}
+
+export async function executeRestoreBackup(params: {
+  file?: File | null;
+  cloudBackupId?: string | null;
+  expectedArchiveSha256: string;
+  confirm: boolean;
+  decryptionKey?: string;
+  restoreSettings?: boolean;
+  restoreEncryptedSecrets?: boolean;
+  confirmReplaceAuthSecrets?: boolean;
+}): Promise<RestoreExecuteResult> {
+  if (params.file) {
+    const buffer = await params.file.arrayBuffer();
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/zip',
+      'x-archive-filename': params.file.name || 'backup.zip',
+      'x-restore-confirm': params.confirm ? 'true' : 'false',
+      'x-expected-archive-sha256': params.expectedArchiveSha256,
+      'x-restore-settings': params.restoreSettings ? 'true' : 'false',
+      'x-restore-secrets': params.restoreEncryptedSecrets ? 'true' : 'false',
+      'x-confirm-auth-replace': params.confirmReplaceAuthSecrets ? 'true' : 'false',
+    };
+    if (params.decryptionKey) {
+      headers['x-decryption-key'] = params.decryptionKey;
+    }
+    return apiFetch('/api/owner/restore/execute', {
+      method: 'POST',
+      headers,
+      body: buffer,
+    });
+  }
+  return apiFetch('/api/owner/restore/execute', {
+    method: 'POST',
+    body: JSON.stringify({
+      cloudBackupId: params.cloudBackupId,
+      expectedArchiveSha256: params.expectedArchiveSha256,
+      confirm: params.confirm,
+      decryptionKey: params.decryptionKey || undefined,
+      restoreSettings: Boolean(params.restoreSettings),
+      restoreEncryptedSecrets: Boolean(params.restoreEncryptedSecrets),
+      confirmReplaceAuthSecrets: Boolean(params.confirmReplaceAuthSecrets),
+    }),
+  });
 }
 
 export { compressImageFile } from '../utils/image';
