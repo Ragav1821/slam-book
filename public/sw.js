@@ -1,4 +1,4 @@
-const CACHE_NAME = 'slambook-shell-v2';
+const CACHE_NAME = 'slambook-shell-v3';
 const SHELL_ASSETS = ['/', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png'];
 
 self.addEventListener('install', (event) => {
@@ -23,6 +23,7 @@ self.addEventListener('fetch', (event) => {
 
   if (
     request.method !== 'GET' ||
+    url.pathname === '/api' ||
     url.pathname.startsWith('/api/') ||
     url.pathname.startsWith('/owner-photos/')
   ) {

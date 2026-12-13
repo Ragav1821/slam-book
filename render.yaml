@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: digital-slam-book
+    runtime: node
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: OWNER_PIN
+        sync: false
+      - key: DB_PATH
+        value: ./data/slam.db
+    # Optional persistent disk (requires a paid Render instance; set DB_PATH above to /var/data/slam.db):
+    # disk:
+    #   name: slam-book-data
+    #   mountPath: /var/data
+    #   sizeGB: 1

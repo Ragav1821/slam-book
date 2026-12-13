@@ -580,9 +580,8 @@ export function App() {
             <form onSubmit={handleOwnerLoginSubmit} className="pin-modal-form">
               <input
                 type="password"
-                inputMode="numeric"
                 className="entry-input pin-input"
-                placeholder="Enter PIN (default: 2026)"
+                placeholder="Enter owner password"
                 value={pinInput}
                 onChange={(e) => {
                   setPinInput(e.target.value);

@@ -5,8 +5,35 @@ import { DatabaseSync } from 'node:sqlite';
 import express from 'express';
 import { BOOK_CONFIG } from './shared/bookConfig.js';
 
+function loadDotEnv() {
+  const envPath = path.resolve('.env');
+  if (!fs.existsSync(envPath)) return;
+  const lines = fs.readFileSync(envPath, 'utf8').split(/\r?\n/);
+  for (const rawLine of lines) {
+    const line = rawLine.trim();
+    if (!line || line.startsWith('#')) continue;
+    const eqIdx = line.indexOf('=');
+    if (eqIdx <= 0) continue;
+    const key = line.slice(0, eqIdx).trim();
+    let val = line.slice(eqIdx + 1).trim();
+    if (
+      (val.startsWith('"') && val.endsWith('"')) ||
+      (val.startsWith("'") && val.endsWith("'"))
+    ) {
+      val = val.slice(1, -1);
+    }
+    if (key && process.env[key] === undefined) {
+      process.env[key] = val;
+    }
+  }
+}
+
+loadDotEnv();
+
+const IS_PRODUCTION = process.env.NODE_ENV === 'production';
 const PORT = Number(process.env.PORT || 3001);
-const DATA_DIR = path.resolve(process.env.DATA_DIR || 'data');
+const DB_PATH = path.resolve(process.env.DB_PATH || './data/slam.db');
+const DATA_DIR = path.dirname(DB_PATH);
 const PUBLIC_DIR = path.resolve('public');
 const ASSETS_DIR = path.join(PUBLIC_DIR, 'assets');
 const UPLOADED_ASSETS_DIR = path.join(DATA_DIR, 'assets');
@@ -15,7 +42,7 @@ const DIST_DIR = path.resolve('dist');
 fs.mkdirSync(DATA_DIR, { recursive: true });
 fs.mkdirSync(UPLOADED_ASSETS_DIR, { recursive: true });
 
-const db = new DatabaseSync(path.join(DATA_DIR, 'slambook.db'));
+const db = new DatabaseSync(DB_PATH);
 
 db.exec(`
   PRAGMA journal_mode = WAL;
@@ -46,10 +73,17 @@ function hashPin(pin, salt) {
 }
 
 function verifyPin(pin, salt, expectedHex) {
+  if (!salt || !expectedHex) return false;
   const actual = Buffer.from(hashPin(pin, salt), 'hex');
   const expected = Buffer.from(expectedHex, 'hex');
   if (actual.length !== expected.length) return false;
   return crypto.timingSafeEqual(actual, expected);
+}
+
+function verifyEnvPin(pin, envPin) {
+  const actualDigest = crypto.createHash('sha256').update(String(pin)).digest();
+  const expectedDigest = crypto.createHash('sha256').update(String(envPin)).digest();
+  return crypto.timingSafeEqual(actualDigest, expectedDigest);
 }
 
 function safeParseJson(str, fallback) {
@@ -89,9 +123,6 @@ function ensureSettings() {
   }
 
   const ownerName = (process.env.OWNER_NAME || BOOK_CONFIG.ownerName).trim() || BOOK_CONFIG.ownerName;
-  const defaultPin = (process.env.OWNER_PIN || BOOK_CONFIG.defaultPin).trim() || BOOK_CONFIG.defaultPin;
-  const salt = crypto.randomBytes(16).toString('hex');
-  const pinHash = hashPin(defaultPin, salt);
   const hmacSecret = crypto.randomBytes(32).toString('hex');
   const ownerPhotos = JSON.stringify([]);
   const now = new Date().toISOString();
@@ -99,12 +130,15 @@ function ensureSettings() {
   db.prepare(
     `INSERT INTO settings (id, owner_name, pin_salt, pin_hash, hmac_secret, owner_photos_json, updated_at)
      VALUES (1, ?, ?, ?, ?, ?, ?)`
-  ).run(ownerName, salt, pinHash, hmacSecret, ownerPhotos, now);
+  ).run(ownerName, '', '', hmacSecret, ownerPhotos, now);
 
   return db.prepare('SELECT * FROM settings WHERE id = 1').get();
 }
 
-ensureSettings();
+const initialSettings = ensureSettings();
+if (!String(process.env.OWNER_PIN || '').trim() && !initialSettings.pin_hash) {
+  console.warn('[WARN] OWNER_PIN is not set; Owner Mode login is disabled until OWNER_PIN is configured.');
+}
 
 function normalizeName(name) {
   return String(name || '')
@@ -208,15 +242,17 @@ function getVisitorSession(req) {
   return null;
 }
 
-function setVisitorCookie(res, token) {
+function setVisitorCookie(req, res, token) {
+  const secureFlag = IS_PRODUCTION || req.secure ? '; Secure' : '';
   res.setHeader(
     'Set-Cookie',
-    `slam_visitor=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${60 * 60 * 24 * 30}`
+    `slam_visitor=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${60 * 60 * 24 * 30}${secureFlag}`
   );
 }
 
-function clearVisitorCookie(res) {
-  res.setHeader('Set-Cookie', 'slam_visitor=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0');
+function clearVisitorCookie(req, res) {
+  const secureFlag = IS_PRODUCTION || req.secure ? '; Secure' : '';
+  res.setHeader('Set-Cookie', `slam_visitor=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${secureFlag}`);
 }
 
 function detectCustomVideos() {
@@ -284,6 +320,7 @@ function formatEntryForViewer(row, { isOwner, visitorSession }) {
 }
 
 const app = express();
+app.set('trust proxy', 1);
 app.use(express.json({ limit: '15mb' }));
 app.use('/api/assets', express.static(UPLOADED_ASSETS_DIR));
 
@@ -342,7 +379,7 @@ app.post('/api/visitors/enter', (req, res) => {
     }
     const refreshed = db.prepare('SELECT * FROM visitors WHERE id = ?').get(existing.id);
     const visitorToken = signVisitorToken(refreshed, settings.hmac_secret);
-    setVisitorCookie(res, visitorToken);
+    setVisitorCookie(req, res, visitorToken);
     const isOwner = isOwnerRequest(req);
     return res.json({
       returning: true,
@@ -375,7 +412,7 @@ app.post('/api/visitors/enter', (req, res) => {
 
   const created = db.prepare('SELECT * FROM visitors WHERE id = ?').get(id);
   const visitorToken = signVisitorToken(created, settings.hmac_secret);
-  setVisitorCookie(res, visitorToken);
+  setVisitorCookie(req, res, visitorToken);
   return res.status(201).json({
     returning: false,
     alreadyLocked: false,
@@ -387,8 +424,8 @@ app.post('/api/visitors/enter', (req, res) => {
   });
 });
 
-app.post('/api/visitors/logout', (_req, res) => {
-  clearVisitorCookie(res);
+app.post('/api/visitors/logout', (req, res) => {
+  clearVisitorCookie(req, res);
   return res.json({ ok: true });
 });
 
@@ -501,7 +538,17 @@ app.post('/api/owner/login', (req, res) => {
   if (!pin) {
     return res.status(400).json({ error: 'Enter the owner PIN.' });
   }
-  if (!verifyPin(pin, settings.pin_salt, settings.pin_hash)) {
+  const envPin = String(process.env.OWNER_PIN || '').trim();
+  const hasCustomDbPin = Boolean(settings.pin_salt && settings.pin_hash);
+  if (!hasCustomDbPin && !envPin) {
+    return res.status(503).json({
+      error: 'Owner PIN is not configured. Set the OWNER_PIN environment variable on the server.',
+    });
+  }
+  const valid = hasCustomDbPin
+    ? verifyPin(pin, settings.pin_salt, settings.pin_hash)
+    : verifyEnvPin(pin, envPin);
+  if (!valid) {
     return res.status(401).json({ error: 'Incorrect owner PIN.' });
   }
   const token = signOwnerToken(settings.hmac_secret);
@@ -602,10 +649,14 @@ if (fs.existsSync(PUBLIC_DIR)) {
   app.use(express.static(PUBLIC_DIR));
 }
 
-if (fs.existsSync(DIST_DIR)) {
+app.all('/api/{*splat}', (_req, res) => {
+  res.status(404).json({ error: 'API route not found.' });
+});
+
+if ((IS_PRODUCTION || fs.existsSync(DIST_DIR)) && fs.existsSync(DIST_DIR)) {
   app.use(express.static(DIST_DIR));
   app.get('/{*splat}', (req, res, next) => {
-    if (req.path.startsWith('/api/')) return next();
+    if (req.path === '/api' || req.path.startsWith('/api/')) return next();
     res.sendFile(path.join(DIST_DIR, 'index.html'));
   });
 }

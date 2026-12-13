@@ -204,11 +204,10 @@ export const OwnerDrawer: React.FC<OwnerDrawerProps> = ({
               </span>
               <input
                 type="password"
-                inputMode="numeric"
                 value={newPin}
                 onChange={(e) => setNewPin(e.target.value)}
-                placeholder="Leave blank to keep current PIN"
-                maxLength={16}
+                placeholder="Leave blank to keep current password"
+                maxLength={32}
               />
             </label>
 
