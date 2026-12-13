@@ -5762,3 +5762,294 @@ img {
     animation: none;
   }
 }
+
+/* ================= INSTRUCTIONS PAGE (PAGE 2 AFTER COVER) ================= */
+.instructions-scrapbook-sheet {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background-color: #fbf4e6;
+}
+
+.instructions-header-row {
+  flex-shrink: 0;
+}
+
+.instructions-stamp-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(24, 66, 45, 0.1);
+  border: 1px dashed rgba(184, 137, 44, 0.5);
+  color: var(--leather-deep);
+  font-size: clamp(0.7rem, 1.3vw, 0.8rem);
+  font-weight: 600;
+}
+
+.instructions-scroll-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(184, 137, 44, 0.45) transparent;
+  padding: 6px 4px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(10px, 1.6dvh, 14px);
+  animation: instructionsFadeUp 0.35s ease;
+}
+
+@keyframes instructionsFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.instructions-hero-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: clamp(10px, 2vw, 14px);
+  border-radius: 12px;
+  background: linear-gradient(135deg, #fffdf6 0%, #f8ebd3 100%);
+  border: 1.5px solid rgba(201, 157, 69, 0.45);
+  box-shadow: 0 4px 14px rgba(31, 45, 29, 0.08);
+}
+
+.instructions-deco-corner {
+  position: absolute;
+  top: 6px;
+  right: 9px;
+  display: inline-flex;
+  gap: 4px;
+  font-size: 0.78rem;
+  opacity: 0.82;
+}
+
+.instructions-mini-frame {
+  position: relative;
+  width: clamp(58px, 12vw, 76px);
+  height: clamp(68px, 14vw, 88px);
+  padding: 5px 5px 10px;
+  background: #ffffff;
+  border-radius: 4px;
+  box-shadow: 0 5px 14px rgba(0, 0, 0, 0.16);
+  transform: rotate(-3deg);
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.instructions-mini-frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 2px;
+}
+
+.instructions-mini-heart {
+  font-size: 1.4rem;
+}
+
+.instructions-hero-copy {
+  flex: 1;
+  min-width: 0;
+}
+
+.instructions-title {
+  margin: 0 42px 4px 0;
+  font-family: var(--font-hand);
+  font-size: clamp(1.28rem, 3vw, 1.68rem);
+  color: var(--leather-deep);
+  line-height: 1.15;
+}
+
+.instructions-lead {
+  margin: 0;
+  font-size: clamp(0.8rem, 1.5vw, 0.92rem);
+  line-height: 1.45;
+  color: #2f2419;
+}
+
+.instructions-letter-card {
+  padding: clamp(10px, 2vw, 15px);
+  border-radius: 12px;
+  background: rgba(255, 253, 248, 0.9);
+  border: 1px solid rgba(184, 137, 44, 0.32);
+  box-shadow: 0 3px 10px rgba(28, 36, 22, 0.05);
+}
+
+.instructions-section-heading {
+  margin: 0 0 8px;
+  font-family: var(--font-display);
+  font-size: clamp(0.95rem, 1.8vw, 1.12rem);
+  font-weight: 700;
+  color: #18422d;
+  border-bottom: 1px dashed rgba(184, 137, 44, 0.42);
+  padding-bottom: 4px;
+}
+
+.instructions-request-list {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.instructions-request-list li {
+  font-size: clamp(0.79rem, 1.45vw, 0.9rem);
+  line-height: 1.45;
+  color: #2d2318;
+}
+
+.instructions-closing-card {
+  padding: clamp(10px, 2vw, 14px);
+  border-radius: 12px;
+  background: linear-gradient(135deg, #fdf3e7 0%, #f6e7dc 100%);
+  border: 1px dashed rgba(181, 86, 98, 0.4);
+}
+
+.instructions-closing-card p {
+  margin: 0 0 6px;
+  font-size: clamp(0.8rem, 1.45vw, 0.91rem);
+  line-height: 1.45;
+  color: #35231b;
+}
+
+.instructions-final-heart {
+  margin: 0 !important;
+  font-family: var(--font-hand);
+  font-size: clamp(1.12rem, 2.3vw, 1.35rem) !important;
+  font-weight: 700;
+  color: #9e2634 !important;
+}
+
+.instructions-sticky-cta {
+  flex-shrink: 0;
+  padding-top: 8px;
+  border-top: 1px dashed rgba(184, 137, 44, 0.36);
+  display: flex;
+  justify-content: center;
+}
+
+.continue-memories-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  max-width: 310px;
+  min-height: 40px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  border: 1px solid #c99d45;
+  background: linear-gradient(135deg, #1b4b32 0%, #113221 100%);
+  color: #fbe6b2;
+  font-size: clamp(0.85rem, 1.6vw, 0.96rem);
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 8px 18px rgba(17, 50, 33, 0.25);
+}
+
+.continue-memories-btn:active {
+  transform: scale(0.98);
+}
+
+@media (max-width: 440px) {
+  .instructions-hero-card {
+    flex-direction: column;
+    text-align: center;
+  }
+
+  .instructions-title {
+    margin: 0 0 4px;
+  }
+}
+
+/* ================= 4-PAGE PDF EXPORT STAGING CONTAINER ================= */
+.pdf-export-staging {
+  position: fixed;
+  left: -12000px;
+  top: 0;
+  width: 560px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  pointer-events: none;
+  z-index: -1;
+}
+
+.pdf-export-page {
+  width: 560px;
+  min-height: 760px;
+  border-radius: 12px;
+  padding: 24px 24px 20px;
+  display: flex;
+  flex-direction: column;
+}
+
+.pdf-export-page .keepsake-top-strip {
+  padding: 4px 10px 10px;
+}
+
+.pdf-page-body {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 14px 8px 8px;
+}
+
+.pdf-p3-grid {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.pdf-p3-val-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.85rem;
+  color: var(--ks-ink);
+}
+
+.pdf-tag-val {
+  font-size: 0.95rem;
+  color: var(--ks-ink);
+}
+
+.pdf-quote-mini {
+  margin: 2px 0 0;
+  font-size: 0.82rem;
+  font-style: italic;
+  color: var(--ks-muted);
+  line-height: 1.4;
+}
+
+.pdf-visitor-sig-box {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 60px;
+  padding: 6px;
+  border-radius: 8px;
+  background: #fffdf7;
+  border: 1px dashed rgba(24, 43, 73, 0.3);
+}
+
+.pdf-download-btn {
+  min-width: 176px;
+}

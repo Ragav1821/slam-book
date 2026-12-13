@@ -38,6 +38,7 @@ type GalleryItem =
 
 type BookSheet =
   | { kind: 'cover'; key: string }
+  | { kind: 'instructions'; key: string }
   | {
       kind: 'gallery';
       key: string;
@@ -270,6 +271,7 @@ export const SlamBook: React.FC<SlamBookProps> = ({
   const sheets = useMemo<BookSheet[]>(() => {
     const list: BookSheet[] = [
       { kind: 'cover', key: 'cover' },
+      { kind: 'instructions', key: 'instructions' },
     ];
 
     galleryPages.forEach((items, gIdx) => {
@@ -980,6 +982,111 @@ export const SlamBook: React.FC<SlamBookProps> = ({
                 {entries.length} {entries.length === 1 ? 'friend' : 'friends'} signed
               </span>
             </div>
+          </div>
+        </div>
+      );
+    }
+
+    if (sheet.kind === 'instructions') {
+      return (
+        <div
+          className="sheet-inner cream-sheet lined-paper instructions-scrapbook-sheet"
+          data-testid="slambook-instructions-page"
+        >
+          <div className="page-header-row instructions-header-row">
+            <span className="page-badge">Page 2 • Personal Note &amp; Guide</span>
+            <span className="instructions-stamp-badge" aria-hidden="true">
+              ✉️ From {readableOwner}
+            </span>
+          </div>
+
+          <div className="instructions-scroll-body">
+            <div className="instructions-hero-card">
+              <div className="instructions-deco-corner" aria-hidden="true">
+                <span>🌸</span>
+                <span>💌</span>
+                <span>🌿</span>
+              </div>
+              <div className="instructions-mini-frame" aria-hidden="true">
+                <div className="washi-tape mini" />
+                {!coverPhotoFailed ? (
+                  <img
+                    src={ownerPhotos[0]?.url || SLAM_BOOK_CONFIG.ownerPhotoPath}
+                    alt=""
+                    draggable={false}
+                    onContextMenu={(e) => e.preventDefault()}
+                  />
+                ) : (
+                  <span className="instructions-mini-heart">❤️</span>
+                )}
+              </div>
+              <div className="instructions-hero-copy">
+                <h2 className="instructions-title">Welcome to My Slam Book ❤️</h2>
+                <p className="instructions-lead">
+                  This Slam Book is more than just a collection of questions. It is a small place
+                  where I have kept memories, photographs, friendships and moments that mean
+                  something special to me.
+                </p>
+              </div>
+            </div>
+
+            <div className="instructions-letter-card">
+              <h3 className="instructions-section-heading">A Small Request Before You Begin</h3>
+              <ul className="instructions-request-list">
+                <li>
+                  I have shared some photographs in this Slam Book. Take a moment to look at them
+                  and remember the moments we shared.
+                </li>
+                <li>
+                  If you were part of any of those moments, I would love to hear what you remember
+                  about them.
+                </li>
+                <li>
+                  Even if we haven&apos;t spoken much or haven&apos;t had many conversations, you
+                  are still welcome here. Your presence and thoughts matter to me.
+                </li>
+                <li>
+                  Feel free to share anything you have never said to me face-to-face. Don&apos;t
+                  hesitate or overthink your answers. Be honest and be yourself.
+                </li>
+                <li>
+                  If I have ever knowingly or unknowingly hurt you, I sincerely apologize. It was
+                  never my intention.
+                </li>
+                <li>
+                  Thank you to all my friends and family for being part of my journey.
+                </li>
+                <li>
+                  A special thank you to my friends in Dubai. The memories and connections we share
+                  will always remain special.
+                </li>
+                <li>
+                  To everyone who supported me during difficult times, thank you. I will never
+                  forget your kindness and help.
+                </li>
+              </ul>
+            </div>
+
+            <div className="instructions-closing-card">
+              <h3 className="instructions-section-heading">One Last Thing</h3>
+              <p>
+                There are no perfect answers here. Write whatever comes to your mind. Your memories,
+                thoughts, funny moments and honest words are what make this Slam Book meaningful.
+              </p>
+              <p className="instructions-final-heart">Thank you for being part of my journey. ❤️</p>
+            </div>
+          </div>
+
+          <div className="instructions-sticky-cta">
+            <button
+              type="button"
+              className="continue-memories-btn"
+              data-testid="continue-to-memories-btn"
+              onClick={() => animateTurnTo(sheetIndex + 1, true)}
+            >
+              <span>Continue to Memories</span>
+              <ChevronRight size={17} />
+            </button>
           </div>
         </div>
       );
@@ -1777,6 +1884,7 @@ export const SlamBook: React.FC<SlamBookProps> = ({
         }
         visitorKey={thankYouCardState.visitorKey || thankYouCardState.visitorName || visitorName}
         readOnly={thankYouCardState.readOnly}
+        canExportPdf={isOwner || !thankYouCardState.readOnly}
         allowFeedback={thankYouCardState.allowFeedback}
         onFeedbackShown={() => {
           markFeedbackShownForVisitor(

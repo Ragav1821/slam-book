@@ -7,6 +7,7 @@ import {
   Disc3,
   Download,
   ExternalLink,
+  FileDown,
   Heart,
   Music,
   Palette,
@@ -41,6 +42,7 @@ import { formatOwnerReadableName } from '../config';
 import type { VisitorEntry } from '../types';
 import { CardEmblemArtwork, FriendshipIllustrationDivider } from './CardEmblemArtwork';
 import { SignaturePad } from './SignaturePad';
+import { exportFourPageGreetingCardPdf } from '../utils/pdfCardExport';
 
 interface ThankYouCardModalProps {
   isOpen: boolean;
@@ -52,6 +54,7 @@ interface ThankYouCardModalProps {
   sequentialNumber?: number;
   visitorKey?: string;
   readOnly?: boolean;
+  canExportPdf?: boolean;
   allowFeedback?: boolean;
   onFeedbackShown?: () => void;
   onClose: () => void;
@@ -99,6 +102,7 @@ export const ThankYouCardModal: React.FC<ThankYouCardModalProps> = ({
   sequentialNumber = 1,
   visitorKey,
   readOnly = false,
+  canExportPdf = false,
   allowFeedback = false,
   onFeedbackShown,
   onClose,
@@ -128,6 +132,7 @@ export const ThankYouCardModal: React.FC<ThankYouCardModalProps> = ({
 
   const [showPetals, setShowPetals] = useState(false);
   const [downloading, setDownloading] = useState(false);
+  const [exportingPdf, setExportingPdf] = useState(false);
   const [actionStatus, setActionStatus] = useState('');
   const [coverImgFailed, setCoverImgFailed] = useState(false);
   const [feedbackVisible, setFeedbackVisible] = useState(false);
@@ -143,6 +148,7 @@ export const ThankYouCardModal: React.FC<ThankYouCardModalProps> = ({
   const onFeedbackShownRef = useRef(onFeedbackShown);
   onFeedbackShownRef.current = onFeedbackShown;
   const captureRef = useRef<HTMLDivElement | null>(null);
+  const pdfPagesRef = useRef<Array<HTMLDivElement | null>>([null, null, null, null]);
   const scrollBodyRef = useRef<HTMLDivElement | null>(null);
   const statusTimerRef = useRef<number | null>(null);
 
@@ -384,6 +390,29 @@ export const ThankYouCardModal: React.FC<ThankYouCardModalProps> = ({
       flashActionStatus('Could not render card image on this browser.');
     } finally {
       setDownloading(false);
+    }
+  };
+
+  const handleDownloadPdfCard = async () => {
+    if (!canExportPdf || exportingPdf) return;
+    const elements = pdfPagesRef.current.filter((el): el is HTMLDivElement => el !== null);
+    if (elements.length !== 4) {
+      flashActionStatus('Could not prepare all 4 greeting card pages.');
+      return;
+    }
+    setExportingPdf(true);
+    try {
+      const { filename } = await exportFourPageGreetingCardPdf({
+        pageElements: elements,
+        visitorName: displayVisitorName,
+        backdropColor: activeTheme.swatchPrimary,
+        spotifyUrl: personalization.spotifyTrack.url,
+      });
+      flashActionStatus(`Saved 4-page PDF: ${filename}`);
+    } catch {
+      flashActionStatus('Could not generate PDF greeting card. Please try again.');
+    } finally {
+      setExportingPdf(false);
     }
   };
 
@@ -1161,6 +1190,20 @@ export const ThankYouCardModal: React.FC<ThankYouCardModalProps> = ({
             </div>
 
             <div className="card-primary-actions">
+              {canExportPdf && (
+                <button
+                  type="button"
+                  className="card-action-btn primary pdf-download-btn"
+                  data-testid="owner-download-pdf-btn"
+                  aria-label="Download Greeting Card as 4-page PDF"
+                  disabled={exportingPdf}
+                  onClick={() => void handleDownloadPdfCard()}
+                >
+                  <FileDown size={15} />
+                  <span>{exportingPdf ? 'Preparing 4-Page PDF...' : 'Download Greeting Card (4-Page PDF)'}</span>
+                </button>
+              )}
+
               <button
                 type="button"
                 className="card-action-btn secondary"
@@ -1169,7 +1212,7 @@ export const ThankYouCardModal: React.FC<ThankYouCardModalProps> = ({
                 onClick={() => void handleDownloadCard()}
               >
                 <Download size={15} />
-                <span>{downloading ? 'Saving...' : 'Download card'}</span>
+                <span>{downloading ? 'Saving PNG...' : 'Save Page PNG'}</span>
               </button>
 
               <button
@@ -1200,6 +1243,331 @@ export const ThankYouCardModal: React.FC<ThankYouCardModalProps> = ({
             )}
           </div>
         </div>
+
+        {canExportPdf && (
+          <div className="pdf-export-staging" aria-hidden="true" data-testid="pdf-export-staging">
+            {/* PDF Page 1: Personalized Cover */}
+            <div
+              ref={(el) => {
+                pdfPagesRef.current[0] = el;
+              }}
+              className="keepsake-paper-surface pdf-export-page"
+              data-pdf-page="1"
+            >
+              <div className="keepsake-themed-border">
+                <span className="keepsake-corner tl">✦</span>
+                <span className="keepsake-corner tr">✦</span>
+                <span className="keepsake-corner bl">✦</span>
+                <span className="keepsake-corner br">✦</span>
+              </div>
+              <div className="keepsake-top-strip">
+                <span className="keepsake-theme-badge">{activeTheme.label}</span>
+                <span className="keepsake-identity-pill">{seqLabel} • Page 1 of 4</span>
+              </div>
+              <div className="pdf-page-body keepsake-page keepsake-page-1">
+                <div className="keepsake-emblem-halo">
+                  <CardEmblemArtwork emblemId={activeEmblem.id} size={44} />
+                  <span className="keepsake-emblem-caption">{activeEmblem.label}</span>
+                </div>
+                <div className="keepsake-cover-titles">
+                  <span className="keepsake-owner-kicker">
+                    {keepsakeOwner}&apos;s Friendship Keepsake
+                  </span>
+                  <h2 className="keepsake-visitor-hero">{displayVisitorName}</h2>
+                  <span className="keepsake-edition-sub">
+                    {seqLabel} • {activeTheme.borderStyleLabel}
+                  </span>
+                </div>
+                <div className="keepsake-polaroid-frame">
+                  <div className="keepsake-washi-tape" />
+                  <div className="keepsake-polaroid-photo-wrap">
+                    {!coverImgFailed ? (
+                      <img src={coverPhotoUrl} alt="" className="card-cover-photo" />
+                    ) : (
+                      <div className="card-photo-fallback">{keepsakeOwner}</div>
+                    )}
+                  </div>
+                </div>
+                <div className="keepsake-timestamp-card">
+                  <span className="keepsake-time-chip">📅 {istMeta.date}</span>
+                  <span className="keepsake-time-chip">🕒 {istMeta.time}</span>
+                </div>
+                <div className="keepsake-cover-tags">
+                  <span className="keepsake-pill">
+                    {activeMood.emoji} {activeMood.label}
+                  </span>
+                  <span className="keepsake-pill">“{personalization.threeWordTag}”</span>
+                </div>
+                <FriendshipIllustrationDivider variant={personalization.illustrationIndex} />
+              </div>
+            </div>
+
+            {/* PDF Page 2: Heartfelt Thank You */}
+            <div
+              ref={(el) => {
+                pdfPagesRef.current[1] = el;
+              }}
+              className="keepsake-paper-surface pdf-export-page"
+              data-pdf-page="2"
+            >
+              <div className="keepsake-themed-border">
+                <span className="keepsake-corner tl">✦</span>
+                <span className="keepsake-corner tr">✦</span>
+                <span className="keepsake-corner bl">✦</span>
+                <span className="keepsake-corner br">✦</span>
+              </div>
+              <div className="keepsake-top-strip">
+                <span className="keepsake-theme-badge">{activeTheme.label}</span>
+                <span className="keepsake-identity-pill">{seqLabel} • Page 2 of 4</span>
+              </div>
+              <div className="pdf-page-body keepsake-page keepsake-page-2">
+                <div className="keepsake-p2-banner">
+                  <CardEmblemArtwork emblemId={activeEmblem.id} size={32} />
+                  <span className="keepsake-eyebrow">A Heartfelt Thank You</span>
+                  <Heart size={16} className="keepsake-inline-heart" />
+                </div>
+                <h2 className="card-dear-heading">Dear {displayVisitorName},</h2>
+                <div className="keepsake-appreciation-box">
+                  <p>
+                    Thank you sincerely for taking the time to open these pages and share a true
+                    piece of your heart in my Slam Book.
+                  </p>
+                  <p>
+                    Your honesty, smiles, and presence mean more to me than simple words can carry —
+                    every line you wrote makes this collection priceless.
+                  </p>
+                </div>
+                <FriendshipIllustrationDivider variant={personalization.illustrationIndex + 1} />
+                <div className="keepsake-quote-card">
+                  <span className="keepsake-quote-style-tag">✨ {activeQuoteStyle.label}</span>
+                  <blockquote className="card-quote-block">
+                    <span className="card-quote-mark open">&ldquo;</span>
+                    <p>{activeQuote}</p>
+                    <span className="card-quote-mark close">&rdquo;</span>
+                  </blockquote>
+                </div>
+                <div className="keepsake-seal-closing-row">
+                  <div
+                    className="keepsake-wax-seal-badge"
+                    style={{ '--seal-tint': activeSeal.tint } as React.CSSProperties}
+                  >
+                    <span className="seal-glyph">{activeSeal.monogram}</span>
+                  </div>
+                  <div className="keepsake-closing-copy">
+                    <p className="card-thankyou-note">{CARD_THANK_YOU}</p>
+                    {!ownerSigFailed && (
+                      <img
+                        src="/owner-signature.png"
+                        alt=""
+                        className="keepsake-owner-signature-img"
+                      />
+                    )}
+                    <span className="card-signature-line">With love, {keepsakeOwner} 💛</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* PDF Page 3: Interactive Friendship Identity & Spotify Dedication */}
+            <div
+              ref={(el) => {
+                pdfPagesRef.current[2] = el;
+              }}
+              className="keepsake-paper-surface pdf-export-page"
+              data-pdf-page="3"
+            >
+              <div className="keepsake-themed-border">
+                <span className="keepsake-corner tl">✦</span>
+                <span className="keepsake-corner tr">✦</span>
+                <span className="keepsake-corner bl">✦</span>
+                <span className="keepsake-corner br">✦</span>
+              </div>
+              <div className="keepsake-top-strip">
+                <span className="keepsake-theme-badge">{activeTheme.label}</span>
+                <span className="keepsake-identity-pill">{seqLabel} • Page 3 of 4</span>
+              </div>
+              <div className="pdf-page-body keepsake-page keepsake-page-3">
+                <div className="keepsake-p3-header">
+                  <span className="keepsake-eyebrow">Interactive Friendship Keepsake</span>
+                  <p className="keepsake-p3-sub">
+                    {displayVisitorName}&apos;s personalized emblem, stamp, signature &amp; song
+                  </p>
+                </div>
+                <div className="pdf-p3-grid">
+                  <div className="keepsake-control-group">
+                    <span className="keepsake-control-label">Friendship Emblem</span>
+                    <div className="pdf-p3-val-row">
+                      <CardEmblemArtwork emblemId={activeEmblem.id} size={24} />
+                      <strong>{activeEmblem.label}</strong>
+                    </div>
+                  </div>
+                  <div className="keepsake-control-group">
+                    <span className="keepsake-control-label">Mood &amp; Wax Seal</span>
+                    <div className="pdf-p3-val-row">
+                      <span>
+                        {activeMood.emoji} {activeMood.label}
+                      </span>
+                      <span>
+                        • {activeSeal.emoji} {activeSeal.label}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+                <div className="keepsake-control-group">
+                  <span className="keepsake-control-label">Three Words &amp; Quote Style</span>
+                  <strong className="pdf-tag-val">“{personalization.threeWordTag}”</strong>
+                  <p className="pdf-quote-mini">
+                    [{activeQuoteStyle.label}] &ldquo;{activeQuote}&rdquo;
+                  </p>
+                </div>
+                <div className="keepsake-control-group">
+                  <span className="keepsake-control-label">Visitor Handwritten Signature</span>
+                  <div className="pdf-visitor-sig-box">
+                    {personalization.signatureDataUrl ? (
+                      <img
+                        src={personalization.signatureDataUrl}
+                        alt=""
+                        className="p4-signature-img"
+                      />
+                    ) : (
+                      <span className="p4-signature-cursive">{displayVisitorName}</span>
+                    )}
+                  </div>
+                </div>
+                <div className="keepsake-control-group keepsake-spotify-box">
+                  <span className="keepsake-control-label">
+                    <Music size={13} />
+                    <span>Spotify Friendship Song Dedication</span>
+                  </span>
+                  <div className="keepsake-spotify-preview">
+                    <div className="spotify-art-wrap">
+                      {personalization.spotifyTrack.artworkUrl && !artworkFailed ? (
+                        <img
+                          src={personalization.spotifyTrack.artworkUrl}
+                          alt=""
+                          crossOrigin="anonymous"
+                        />
+                      ) : (
+                        <div className="spotify-art-fallback">
+                          <Disc3 size={24} />
+                        </div>
+                      )}
+                    </div>
+                    <div className="spotify-track-info">
+                      <strong>{personalization.spotifyTrack.title}</strong>
+                      <span>
+                        {personalization.spotifyTrack.artist}
+                        {personalization.spotifyTrack.language
+                          ? ` • ${personalization.spotifyTrack.language}`
+                          : ''}
+                      </span>
+                      <a
+                        href={personalization.spotifyTrack.url}
+                        className="spotify-ext-link"
+                        data-pdf-spotify-link
+                      >
+                        <span>Open on Spotify ({personalization.spotifyTrack.url})</span>
+                      </a>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* PDF Page 4: Final Friendship Memory Page */}
+            <div
+              ref={(el) => {
+                pdfPagesRef.current[3] = el;
+              }}
+              className="keepsake-paper-surface pdf-export-page"
+              data-pdf-page="4"
+            >
+              <div className="keepsake-themed-border">
+                <span className="keepsake-corner tl">✦</span>
+                <span className="keepsake-corner tr">✦</span>
+                <span className="keepsake-corner bl">✦</span>
+                <span className="keepsake-corner br">✦</span>
+              </div>
+              <div className="keepsake-top-strip">
+                <span className="keepsake-theme-badge">{activeTheme.label}</span>
+                <span className="keepsake-identity-pill">{seqLabel} • Page 4 of 4</span>
+              </div>
+              <div className="pdf-page-body keepsake-page keepsake-page-4">
+                <div className="keepsake-p4-banner">
+                  <span className="keepsake-eyebrow">Final Friendship Keepsake</span>
+                  <span className="keepsake-p4-seq">Edition {seqLabel} • Page 4 of 4</span>
+                </div>
+                <div className="keepsake-highlights-grid">
+                  <div className="keepsake-highlight-tile">
+                    <span className="highlight-label">✨ One Special Memory</span>
+                    <p>{highlights.specialMemory}</p>
+                  </div>
+                  <div className="keepsake-highlight-tile">
+                    <span className="highlight-label">🌟 Personal Wishes</span>
+                    <p>{highlights.personalWish}</p>
+                  </div>
+                </div>
+                <div className="keepsake-final-note-card">
+                  <span className="highlight-label">💌 Final Friendship Message</span>
+                  <p>{highlights.finalMessage}</p>
+                </div>
+                <div className="keepsake-p4-meta-row">
+                  <a
+                    href={personalization.spotifyTrack.url}
+                    className="keepsake-song-pill"
+                    data-pdf-spotify-link
+                  >
+                    <Music size={13} />
+                    <span>
+                      {personalization.spotifyTrack.title} — {personalization.spotifyTrack.artist}
+                    </span>
+                    <ExternalLink size={11} />
+                  </a>
+                  <span className="keepsake-pill">
+                    {activeMood.emoji} “{personalization.threeWordTag}”
+                  </span>
+                </div>
+                <div className="keepsake-p4-footer-crest">
+                  <div className="p4-emblem-col">
+                    <CardEmblemArtwork emblemId={activeEmblem.id} size={34} />
+                    <span className="p4-emblem-name">{activeEmblem.tagline}</span>
+                  </div>
+                  <div className="p4-signature-col">
+                    {personalization.signatureDataUrl ? (
+                      <img
+                        src={personalization.signatureDataUrl}
+                        alt=""
+                        className="p4-signature-img"
+                      />
+                    ) : (
+                      <span className="p4-signature-cursive">{displayVisitorName}</span>
+                    )}
+                    <span className="p4-sign-caption">{displayVisitorName}&apos;s Mark</span>
+                  </div>
+                  <div
+                    className="keepsake-wax-seal-badge small"
+                    style={{ '--seal-tint': activeSeal.tint } as React.CSSProperties}
+                  >
+                    <span className="seal-glyph">{activeSeal.monogram}</span>
+                  </div>
+                </div>
+                <div className="keepsake-final-signoff">
+                  {!ownerSigFailed && (
+                    <img
+                      src="/owner-signature.png"
+                      alt=""
+                      className="keepsake-owner-signature-img"
+                    />
+                  )}
+                  <span className="card-signature-line">With love, {keepsakeOwner} 💛</span>
+                  <span className="keepsake-final-stamp">
+                    📅 {istMeta.date} • 🕒 {istMeta.time} • {seqLabel}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
 
         {feedbackVisible && (
           <div
