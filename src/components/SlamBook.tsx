@@ -188,8 +188,22 @@ export const SlamBook: React.FC<SlamBookProps> = ({
     celebrate: boolean;
     visitorName: string;
     visitorKey: string;
+    entryId: string;
+    sequentialNumber: number;
+    readOnly: boolean;
+    snapshotEntry?: VisitorEntry | null;
     allowFeedback: boolean;
-  }>({ open: false, celebrate: false, visitorName: '', visitorKey: '', allowFeedback: false });
+  }>({
+    open: false,
+    celebrate: false,
+    visitorName: '',
+    visitorKey: '',
+    entryId: '',
+    sequentialNumber: 1,
+    readOnly: false,
+    snapshotEntry: null,
+    allowFeedback: false,
+  });
 
   const hydratedEntryIdRef = useRef<string | null>(null);
   const saveTimerRef = useRef<number | null>(null);
@@ -815,11 +829,25 @@ export const SlamBook: React.FC<SlamBookProps> = ({
       setShowLockConfirm(false);
       await onEntriesUpdated();
       const visitorKey = activeEntry.id || lockedVisitorName;
+      const entryOrder = Math.max(
+        1,
+        entries.findIndex((e) => e.id === activeEntry.id) + 1
+      );
       setThankYouCardState({
         open: true,
         celebrate: true,
         visitorName: lockedVisitorName,
         visitorKey,
+        entryId: activeEntry.id,
+        sequentialNumber: entryOrder,
+        readOnly: false,
+        snapshotEntry: {
+          ...activeEntry,
+          nickname: draftNickname,
+          pages: draftPages,
+          photo: draftPhoto,
+          locked: true,
+        },
         allowFeedback: !hasShownFeedbackForVisitor(visitorKey),
       });
     } catch (err) {
@@ -932,7 +960,6 @@ export const SlamBook: React.FC<SlamBookProps> = ({
           <div className="cover-sheet-border">
             <div className="cover-top-bar">
               <span className="cover-doodle-inline">✦ 🌿</span>
-              {renderSkipToSlamPill()}
             </div>
 
             <div className="cover-title-block">
@@ -1109,15 +1136,41 @@ export const SlamBook: React.FC<SlamBookProps> = ({
             </div>
 
             {isOwner ? (
-              <button
-                type="button"
-                className="owner-delete-btn"
-                title="Delete entry"
-                onClick={() => setDeleteTarget(entry)}
-              >
-                <Trash2 size={15} />
-                <span>Delete</span>
-              </button>
+              <div className="owner-read-actions">
+                {entry.locked && (
+                  <button
+                    type="button"
+                    className="view-my-card-btn owner-card-btn"
+                    aria-label={`View keepsake card for ${entry.name}`}
+                    onClick={() => {
+                      soundEngine.playCoverThump();
+                      const visitorKey = entry.id || entry.name;
+                      setThankYouCardState({
+                        open: true,
+                        celebrate: false,
+                        visitorName: entry.name,
+                        visitorKey,
+                        entryId: entry.id,
+                        sequentialNumber: orderNumber,
+                        readOnly: true,
+                        snapshotEntry: entry,
+                        allowFeedback: false,
+                      });
+                    }}
+                  >
+                    View card 💌
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="owner-delete-btn"
+                  title="Delete entry"
+                  onClick={() => setDeleteTarget(entry)}
+                >
+                  <Trash2 size={15} />
+                  <span>Delete</span>
+                </button>
+              </div>
             ) : (
               entry.locked && (
                 <span className="sealed-badge-pill">
@@ -1147,6 +1200,10 @@ export const SlamBook: React.FC<SlamBookProps> = ({
                       celebrate: false,
                       visitorName: entry.name,
                       visitorKey,
+                      entryId: entry.id,
+                      sequentialNumber: orderNumber,
+                      readOnly: false,
+                      snapshotEntry: entry,
                       allowFeedback: !hasShownFeedbackForVisitor(visitorKey),
                     });
                   }}
@@ -1708,6 +1765,18 @@ export const SlamBook: React.FC<SlamBookProps> = ({
         ownerName={SLAM_BOOK_CONFIG.ownerName}
         coverPhotoUrl={ownerPhotos[0]?.url || SLAM_BOOK_CONFIG.ownerPhotoPath}
         celebrateOnOpen={thankYouCardState.celebrate}
+        visitorEntry={
+          entries.find((e) => e.id === thankYouCardState.entryId) ||
+          thankYouCardState.snapshotEntry ||
+          activeEntry
+        }
+        sequentialNumber={
+          entries.findIndex((e) => e.id === thankYouCardState.entryId) >= 0
+            ? entries.findIndex((e) => e.id === thankYouCardState.entryId) + 1
+            : thankYouCardState.sequentialNumber
+        }
+        visitorKey={thankYouCardState.visitorKey || thankYouCardState.visitorName || visitorName}
+        readOnly={thankYouCardState.readOnly}
         allowFeedback={thankYouCardState.allowFeedback}
         onFeedbackShown={() => {
           markFeedbackShownForVisitor(

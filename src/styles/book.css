@@ -3801,6 +3801,1070 @@ img {
   opacity: 0;
 }
 
+/* ================= 4-PAGE PERSONALIZED FRIENDSHIP KEEPSAKE ================= */
+.owner-read-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.owner-card-btn {
+  padding: 5px 10px;
+  font-size: 0.78rem;
+  min-height: 30px;
+}
+
+.greeting-card-overlay[data-keepsake-theme='vintage-cream-gold'] {
+  --ks-surface-a: #fbf4e2;
+  --ks-surface-b: #f0e1be;
+  --ks-ink: #2c1e16;
+  --ks-muted: #694e34;
+  --ks-accent: #18422d;
+  --ks-gold: #b8892c;
+  --ks-chip-bg: rgba(255, 255, 255, 0.82);
+  --ks-border-inner: rgba(184, 137, 44, 0.35);
+  --ks-tile-bg: rgba(255, 251, 240, 0.85);
+}
+
+.greeting-card-overlay[data-keepsake-theme='royal-navy'] {
+  --ks-surface-a: #10213d;
+  --ks-surface-b: #193159;
+  --ks-ink: #f7eed6;
+  --ks-muted: #c9d5ea;
+  --ks-accent: #ebd082;
+  --ks-gold: #e0b857;
+  --ks-chip-bg: rgba(255, 255, 255, 0.1);
+  --ks-border-inner: rgba(224, 184, 87, 0.4);
+  --ks-tile-bg: rgba(11, 22, 42, 0.56);
+  --card-cream: #132544;
+  --card-cream-deep: #1b3460;
+  --card-ink: #f7eed6;
+  --card-accent: #ebd082;
+  --card-gold: #e0b857;
+}
+
+.greeting-card-overlay[data-keepsake-theme='pastel-floral'] {
+  --ks-surface-a: #fff3f6;
+  --ks-surface-b: #fce0e7;
+  --ks-ink: #472133;
+  --ks-muted: #7b4a5e;
+  --ks-accent: #b85376;
+  --ks-gold: #c97f96;
+  --ks-chip-bg: rgba(255, 255, 255, 0.82);
+  --ks-border-inner: rgba(184, 83, 118, 0.3);
+  --ks-tile-bg: rgba(255, 248, 250, 0.88);
+  --card-cream: #fff3f6;
+  --card-cream-deep: #fce0e7;
+  --card-ink: #472133;
+  --card-accent: #b85376;
+  --card-gold: #c97f96;
+}
+
+.greeting-card-overlay[data-keepsake-theme='dark-neon'] {
+  --ks-surface-a: #101425;
+  --ks-surface-b: #1b223d;
+  --ks-ink: #eef5ff;
+  --ks-muted: #a6b9df;
+  --ks-accent: #42ecff;
+  --ks-gold: #ff6ec7;
+  --ks-chip-bg: rgba(66, 236, 255, 0.11);
+  --ks-border-inner: rgba(66, 236, 255, 0.36);
+  --ks-tile-bg: rgba(20, 27, 50, 0.82);
+  --card-cream: #12172b;
+  --card-cream-deep: #1b2340;
+  --card-ink: #eef5ff;
+  --card-accent: #42ecff;
+  --card-gold: #ff6ec7;
+}
+
+.greeting-card-overlay[data-keepsake-theme='sunset-memories'] {
+  --ks-surface-a: #fff0e2;
+  --ks-surface-b: #ffd9bf;
+  --ks-ink: #4e1f14;
+  --ks-muted: #844532;
+  --ks-accent: #c94e2c;
+  --ks-gold: #df8638;
+  --ks-chip-bg: rgba(255, 255, 255, 0.8);
+  --ks-border-inner: rgba(223, 134, 56, 0.38);
+  --ks-tile-bg: rgba(255, 247, 238, 0.86);
+  --card-cream: #fff0e2;
+  --card-cream-deep: #ffd9bf;
+  --card-ink: #4e1f14;
+  --card-accent: #c94e2c;
+  --card-gold: #df8638;
+}
+
+.greeting-card-overlay[data-keepsake-theme='botanical-friendship'] {
+  --ks-surface-a: #f1f7ee;
+  --ks-surface-b: #dcebdb;
+  --ks-ink: #143624;
+  --ks-muted: #456853;
+  --ks-accent: #276644;
+  --ks-gold: #a6853a;
+  --ks-chip-bg: rgba(255, 255, 255, 0.84);
+  --ks-border-inner: rgba(39, 102, 68, 0.32);
+  --ks-tile-bg: rgba(248, 252, 246, 0.9);
+  --card-cream: #f1f7ee;
+  --card-cream-deep: #dcebdb;
+  --card-ink: #143624;
+  --card-accent: #276644;
+  --card-gold: #a6853a;
+}
+
+.greeting-card-overlay[data-keepsake-typo='editorial-serif'] {
+  --ks-heading-font: var(--font-display);
+  --ks-body-font: var(--font-display);
+  --ks-script-font: var(--font-hand);
+}
+
+.greeting-card-overlay[data-keepsake-typo='handwritten-letter'] {
+  --ks-heading-font: var(--font-hand);
+  --ks-body-font: var(--font-body);
+  --ks-script-font: var(--font-hand);
+}
+
+.greeting-card-overlay[data-keepsake-typo='storybook-classic'] {
+  --ks-heading-font: var(--font-display);
+  --ks-body-font: var(--font-body);
+  --ks-script-font: var(--font-hand);
+}
+
+.keepsake-page-2 {
+  gap: clamp(6px, 1.15dvh, 10px);
+}
+
+.keepsake-page .card-quote-cycle-btn {
+  background: var(--ks-chip-bg);
+  border-color: var(--ks-border-inner);
+  color: var(--ks-ink);
+}
+
+.keepsake-page .card-quote-cycle-btn:hover {
+  background: var(--ks-tile-bg);
+}
+
+.greeting-card-overlay[data-keepsake-theme] .card-feedback-pill {
+  background: var(--ks-chip-bg);
+  border-color: var(--ks-border-inner);
+  color: var(--ks-ink);
+}
+
+.greeting-card-overlay[data-keepsake-theme] .card-feedback-pill:hover {
+  background: var(--ks-tile-bg);
+}
+
+.greeting-card-overlay[data-keepsake-theme] .card-feedback-question {
+  color: var(--ks-ink);
+}
+
+.greeting-card-overlay[data-keepsake-theme] .card-feedback-thanks {
+  color: var(--ks-accent);
+}
+
+.keepsake-card-shell {
+  width: min(94vw, 540px);
+  max-height: calc(100dvh - 20px - var(--safe-top) - var(--safe-bottom));
+  display: flex;
+  flex-direction: column;
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--ks-surface-a);
+  box-shadow: 0 28px 64px rgba(0, 0, 0, 0.62);
+  border: 1.5px solid var(--ks-gold);
+  animation: keepsakeReveal 0.34s cubic-bezier(0.22, 0.85, 0.3, 1);
+  color: var(--ks-ink);
+}
+
+.keepsake-card-shell.is-reduced-motion {
+  animation: cardOverlayFade 0.2s ease;
+}
+
+@keyframes keepsakeReveal {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.greeting-card-stage.has-feedback-strip .keepsake-page-2 {
+  gap: clamp(6px, 1.15dvh, 10px);
+}
+
+.keepsake-page .card-quote-cycle-btn {
+  background: var(--ks-chip-bg);
+  border-color: var(--ks-border-inner);
+  color: var(--ks-ink);
+}
+
+.keepsake-page .card-quote-cycle-btn:hover {
+  background: var(--ks-tile-bg);
+}
+
+.greeting-card-overlay[data-keepsake-theme] .card-feedback-pill {
+  background: var(--ks-chip-bg);
+  border-color: var(--ks-border-inner);
+  color: var(--ks-ink);
+}
+
+.greeting-card-overlay[data-keepsake-theme] .card-feedback-pill:hover {
+  background: var(--ks-tile-bg);
+}
+
+.greeting-card-overlay[data-keepsake-theme] .card-feedback-question {
+  color: var(--ks-ink);
+}
+
+.greeting-card-overlay[data-keepsake-theme] .card-feedback-thanks {
+  color: var(--ks-accent);
+}
+
+.keepsake-card-shell {
+  max-height: calc(100dvh - 120px - var(--safe-top) - var(--safe-bottom));
+}
+
+.keepsake-paper-surface {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: clamp(14px, 2.4vw, 22px) clamp(14px, 3vw, 24px) clamp(10px, 1.8dvh, 14px);
+  background-color: var(--ks-surface-a);
+  background-image:
+    radial-gradient(circle at 16% 12%, rgba(255, 255, 255, 0.22), transparent 52%),
+    radial-gradient(circle at 86% 88%, rgba(255, 255, 255, 0.14), transparent 52%),
+    linear-gradient(155deg, var(--ks-surface-a) 0%, var(--ks-surface-b) 100%);
+  color: var(--ks-ink);
+}
+
+.keepsake-themed-border {
+  position: absolute;
+  inset: 8px;
+  border: 1.5px solid var(--ks-gold);
+  border-radius: 8px;
+  pointer-events: none;
+}
+
+.keepsake-themed-border::after {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  border: 1px dashed var(--ks-border-inner);
+  border-radius: 5px;
+}
+
+.greeting-card-overlay[data-keepsake-border='1'] .keepsake-themed-border {
+  border-style: double;
+  border-width: 3px;
+}
+
+.greeting-card-overlay[data-keepsake-border='2'] .keepsake-themed-border::after {
+  border-style: solid;
+}
+
+.keepsake-corner {
+  position: absolute;
+  font-size: 0.72rem;
+  line-height: 1;
+  color: var(--ks-gold);
+  background: var(--ks-surface-a);
+  padding: 1px 4px;
+}
+
+.keepsake-corner.tl { top: -6px; left: -5px; }
+.keepsake-corner.tr { top: -6px; right: -5px; }
+.keepsake-corner.bl { bottom: -6px; left: -5px; }
+.keepsake-corner.br { bottom: -6px; right: -5px; }
+
+.keepsake-top-strip {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 2px 6px 8px;
+  border-bottom: 1px dashed var(--ks-border-inner);
+  flex-shrink: 0;
+}
+
+.keepsake-theme-badge,
+.keepsake-identity-pill {
+  font-size: clamp(0.68rem, 1.4vw, 0.78rem);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--ks-chip-bg);
+  border: 1px solid var(--ks-border-inner);
+  color: var(--ks-accent);
+}
+
+.keepsake-page-scroll {
+  position: relative;
+  z-index: 2;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: var(--ks-gold) transparent;
+  padding: clamp(10px, 1.8dvh, 16px) 6px 4px;
+}
+
+.keepsake-page {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: clamp(8px, 1.5dvh, 13px);
+}
+
+.keepsake-emblem-halo {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  color: var(--ks-gold);
+}
+
+.keepsake-emblem-caption {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ks-muted);
+}
+
+.keepsake-cover-titles {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.keepsake-owner-kicker {
+  font-family: var(--ks-heading-font, var(--font-display));
+  font-size: clamp(0.84rem, 1.9vw, 1rem);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--ks-accent);
+}
+
+.keepsake-visitor-hero {
+  margin: 0;
+  font-family: var(--ks-script-font, var(--font-hand));
+  font-size: clamp(1.8rem, 5vw, 2.55rem);
+  font-weight: 700;
+  line-height: 1.08;
+  color: var(--ks-ink);
+  overflow-wrap: anywhere;
+}
+
+.keepsake-edition-sub {
+  font-size: 0.76rem;
+  color: var(--ks-muted);
+  font-weight: 600;
+}
+
+.keepsake-polaroid-frame {
+  position: relative;
+  width: min(64%, 220px);
+  padding: 8px 8px 12px;
+  background: #fffdf8;
+  border-radius: 5px;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.22);
+  transform: rotate(-1.4deg);
+}
+
+.keepsake-washi-tape {
+  position: absolute;
+  width: 44px;
+  height: 13px;
+  top: -6px;
+  left: 50%;
+  transform: translateX(-50%) rotate(-2deg);
+  background: var(--ks-gold);
+  opacity: 0.65;
+}
+
+.keepsake-polaroid-photo-wrap {
+  width: 100%;
+  max-height: clamp(104px, 21dvh, 175px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #f4ebd8;
+  overflow: hidden;
+  border-radius: 3px;
+}
+
+.keepsake-polaroid-photo-wrap .card-cover-photo {
+  max-height: clamp(104px, 21dvh, 175px);
+}
+
+.keepsake-timestamp-card {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.keepsake-time-chip,
+.keepsake-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: clamp(0.75rem, 1.5vw, 0.84rem);
+  font-weight: 600;
+  background: var(--ks-chip-bg);
+  border: 1px solid var(--ks-border-inner);
+  color: var(--ks-ink);
+}
+
+.keepsake-cover-tags {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 7px;
+}
+
+.keepsake-illus-svg {
+  color: var(--ks-gold);
+  max-width: 100%;
+  flex-shrink: 0;
+}
+
+.keepsake-p2-banner {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ks-gold);
+}
+
+.keepsake-inline-heart {
+  color: var(--ks-accent);
+}
+
+.keepsake-eyebrow {
+  font-family: var(--ks-heading-font, var(--font-display));
+  font-size: clamp(0.78rem, 1.7vw, 0.92rem);
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ks-gold);
+}
+
+.keepsake-page .card-dear-heading {
+  color: var(--ks-ink);
+  font-family: var(--ks-script-font, var(--font-hand));
+}
+
+.keepsake-appreciation-box {
+  max-width: 44ch;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.keepsake-appreciation-box p {
+  margin: 0;
+  font-family: var(--ks-body-font, var(--font-display));
+  font-size: clamp(0.88rem, 1.8vw, 0.98rem);
+  line-height: 1.48;
+  color: var(--ks-ink);
+}
+
+.keepsake-quote-card {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--ks-tile-bg);
+  border: 1px solid var(--ks-border-inner);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.keepsake-quote-style-tag {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ks-accent);
+}
+
+.keepsake-page .card-quote-block p,
+.keepsake-page .card-signature-line {
+  color: var(--ks-ink);
+}
+
+.keepsake-page .card-quote-mark {
+  color: var(--ks-gold);
+}
+
+.keepsake-page .card-thankyou-note {
+  color: var(--ks-accent);
+}
+
+.keepsake-seal-closing-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 2px;
+}
+
+.keepsake-wax-seal-badge {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 30%, color-mix(in srgb, var(--seal-tint, #9e2634) 75%, #fff 25%), var(--seal-tint, #9e2634));
+  border: 2px solid rgba(255, 240, 210, 0.65);
+  box-shadow: 0 5px 14px rgba(0, 0, 0, 0.28), inset 0 2px 5px rgba(255, 255, 255, 0.25);
+  color: #fff6e2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.3rem;
+  flex-shrink: 0;
+}
+
+.keepsake-wax-seal-badge.small {
+  width: 40px;
+  height: 40px;
+  font-size: 1.1rem;
+}
+
+.keepsake-closing-copy {
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+/* Page 3 Interactive Controls */
+.keepsake-page-3 {
+  text-align: left;
+  align-items: stretch;
+  gap: 10px;
+}
+
+.keepsake-p3-header {
+  text-align: center;
+}
+
+.keepsake-p3-sub {
+  margin: 2px 0 0;
+  font-size: 0.78rem;
+  color: var(--ks-muted);
+}
+
+.keepsake-control-group {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  background: var(--ks-tile-bg);
+  border: 1px solid var(--ks-border-inner);
+}
+
+.keepsake-control-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ks-accent);
+}
+
+.keepsake-theme-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.keepsake-theme-chip,
+.keepsake-choice-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 8px;
+  border-radius: 8px;
+  border: 1px solid var(--ks-border-inner);
+  background: var(--ks-chip-bg);
+  color: var(--ks-ink);
+  font-size: 0.74rem;
+  font-weight: 600;
+  cursor: pointer;
+  min-height: 30px;
+}
+
+.keepsake-theme-chip.is-selected,
+.keepsake-choice-pill.is-selected {
+  border-color: var(--ks-gold);
+  box-shadow: 0 0 0 1.5px var(--ks-gold);
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.theme-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid;
+  flex-shrink: 0;
+}
+
+.keepsake-split-controls {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+
+@media (min-width: 520px) {
+  .keepsake-split-controls {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.keepsake-chip-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.keepsake-input {
+  width: 100%;
+  min-height: 34px;
+  padding: 6px 9px;
+  border-radius: 7px;
+  border: 1px solid var(--ks-border-inner);
+  background: #ffffff;
+  color: #1c2430;
+  font-size: 0.82rem;
+}
+
+.keepsake-input.compact {
+  min-height: 30px;
+  padding: 4px 8px;
+  font-size: 0.78rem;
+}
+
+/* Signature Pad */
+.signature-pad-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.signature-pad-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.signature-pad-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--ks-accent);
+}
+
+.signature-clear-btn,
+.keepsake-mini-btn,
+.spotify-embed-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 9px;
+  border-radius: 7px;
+  border: 1px solid var(--ks-border-inner);
+  background: var(--ks-chip-bg);
+  color: var(--ks-ink);
+  font-size: 0.74rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.signature-canvas-box {
+  position: relative;
+  width: 100%;
+  height: 92px;
+  border-radius: 8px;
+  background: #fffdf7;
+  border: 1px dashed rgba(24, 43, 73, 0.35);
+  overflow: hidden;
+}
+
+.signature-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.signature-canvas-box.is-readonly .signature-canvas {
+  cursor: default;
+}
+
+.signature-baseline-label {
+  position: absolute;
+  left: 12px;
+  bottom: 10px;
+  font-family: var(--font-hand);
+  font-size: 0.95rem;
+  color: rgba(24, 43, 73, 0.38);
+  pointer-events: none;
+}
+
+/* Spotify Dedication Box */
+.keepsake-spotify-input-row,
+.keepsake-spotify-meta-inputs {
+  display: flex;
+  gap: 6px;
+}
+
+.keepsake-helper-msg {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--ks-accent);
+}
+
+.keepsake-spotify-preview {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 9px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.08);
+  border: 1px solid var(--ks-border-inner);
+}
+
+.spotify-art-wrap {
+  width: 46px;
+  height: 46px;
+  border-radius: 6px;
+  overflow: hidden;
+  flex-shrink: 0;
+  background: #143625;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ebd082;
+}
+
+.spotify-art-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.spotify-track-info {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.spotify-track-info strong {
+  font-size: 0.84rem;
+  color: var(--ks-ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.spotify-track-info span {
+  font-size: 0.74rem;
+  color: var(--ks-muted);
+}
+
+.spotify-links-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 2px;
+}
+
+.spotify-ext-link,
+.keepsake-song-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--ks-accent);
+  text-decoration: none;
+}
+
+.spotify-ext-link:hover,
+.keepsake-song-pill:hover {
+  text-decoration: underline;
+}
+
+.spotify-embed-iframe {
+  width: 100%;
+  border: 0;
+  border-radius: 8px;
+}
+
+/* Page 4 Final Friendship Keepsake */
+.keepsake-p4-banner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.keepsake-p4-seq {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--ks-muted);
+}
+
+.keepsake-highlights-grid {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+
+@media (min-width: 500px) {
+  .keepsake-highlights-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.keepsake-highlight-tile,
+.keepsake-final-note-card {
+  width: 100%;
+  padding: 9px 11px;
+  border-radius: 9px;
+  background: var(--ks-tile-bg);
+  border: 1px solid var(--ks-border-inner);
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.highlight-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--ks-accent);
+}
+
+.keepsake-highlight-tile p,
+.keepsake-final-note-card p {
+  margin: 0;
+  font-family: var(--ks-body-font, var(--font-display));
+  font-size: clamp(0.84rem, 1.7vw, 0.94rem);
+  line-height: 1.4;
+  color: var(--ks-ink);
+  overflow-wrap: anywhere;
+}
+
+.keepsake-p4-meta-row {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 7px;
+}
+
+.keepsake-song-pill {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--ks-chip-bg);
+  border: 1px solid var(--ks-border-inner);
+}
+
+.keepsake-p4-footer-crest {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  background: var(--ks-tile-bg);
+  border: 1px dashed var(--ks-border-inner);
+}
+
+.p4-emblem-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  max-width: 112px;
+  color: var(--ks-gold);
+}
+
+.p4-emblem-name {
+  font-size: 0.66rem;
+  color: var(--ks-muted);
+  line-height: 1.2;
+}
+
+.p4-signature-col {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.p4-signature-img {
+  max-height: 46px;
+  max-width: 148px;
+  object-fit: contain;
+  background: #fffdf7;
+  padding: 2px 6px;
+  border-radius: 5px;
+  border: 1px solid rgba(24, 43, 73, 0.18);
+}
+
+.p4-signature-cursive {
+  font-family: var(--font-hand);
+  font-size: 1.45rem;
+  font-weight: 700;
+  color: var(--ks-ink);
+}
+
+.p4-sign-caption {
+  font-size: 0.68rem;
+  color: var(--ks-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.keepsake-final-signoff {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.keepsake-final-stamp {
+  font-size: 0.74rem;
+  color: var(--ks-muted);
+  font-weight: 600;
+}
+
+/* Footer navigation & action controls */
+.keepsake-footer-bar {
+  flex-shrink: 0;
+  padding: 8px clamp(12px, 3vw, 20px) clamp(10px, 2dvh, 14px);
+  background: var(--ks-surface-b);
+  border-top: 1px solid var(--ks-border-inner);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.keepsake-page-nav {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.keepsake-nav-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 34px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--ks-border-inner);
+  background: var(--ks-chip-bg);
+  color: var(--ks-ink);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.keepsake-nav-btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.keepsake-page-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.keepsake-page-dot {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 1px solid var(--ks-border-inner);
+  background: var(--ks-chip-bg);
+  color: var(--ks-ink);
+  font-size: 0.74rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.keepsake-page-dot.is-active {
+  background: var(--ks-accent);
+  color: var(--ks-surface-a);
+  border-color: var(--ks-accent);
+}
+
+.keepsake-footer-bar .card-action-btn.primary {
+  background: var(--ks-accent);
+  color: var(--ks-surface-a);
+  border-color: var(--ks-gold);
+}
+
+.keepsake-footer-bar .card-action-btn.secondary {
+  background: var(--ks-chip-bg);
+  color: var(--ks-ink);
+  border-color: var(--ks-border-inner);
+}
+
+@media (max-width: 440px) {
+  .keepsake-theme-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .keepsake-footer-bar .card-action-btn {
+    min-height: 34px;
+    padding: 6px 9px;
+    font-size: 0.78rem;
+    min-width: 90px;
+  }
+}
+
 /* ================= PERSONAL WELCOME & MEMORIES INTRO ================= */
 .intro-stage {
   width: min(94vw, 840px);
@@ -4352,25 +5416,29 @@ img {
 }
 
 /* Final Intro Screen */
-.intro-final-card {
+.intro-page-3 {
   min-height: 100%;
-  padding: clamp(10px, 2vw, 22px) 6px;
+  justify-content: center;
+}
+
+.intro-final-card {
+  padding: clamp(2px, 1dvh, 12px) 4px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   text-align: center;
-  gap: clamp(12px, 2.2dvh, 18px);
+  gap: clamp(6px, 1.2dvh, 14px);
 }
 
 .intro-final-frame {
   position: relative;
-  width: clamp(120px, 34vw, 165px);
-  padding: 8px 8px 16px;
+  width: clamp(72px, 13.5dvh, 136px);
+  padding: 5px 5px 10px;
   background: #fffdf8;
   border-radius: 4px;
   border: 1px solid rgba(114, 92, 66, 0.22);
-  box-shadow: 0 12px 26px rgba(54, 34, 16, 0.2);
+  box-shadow: 0 10px 24px rgba(54, 34, 16, 0.2);
   transform: rotate(-1.6deg);
 }
 
@@ -4386,23 +5454,23 @@ img {
   max-width: 46ch;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  font-size: clamp(0.98rem, 2.2vw, 1.12rem);
-  line-height: 1.55;
+  gap: 4px;
+  font-size: clamp(0.88rem, 2vw, 1.05rem);
+  line-height: 1.42;
   color: #463426;
 }
 
 .intro-final-lead {
   font-family: var(--font-hand);
-  font-size: clamp(1.45rem, 3.6vw, 1.8rem);
+  font-size: clamp(1.24rem, 3vw, 1.65rem);
   font-weight: 700;
   color: #18422d;
 }
 
 .intro-begin-btn {
-  margin-top: 4px;
-  min-height: 48px;
-  padding: 12px 28px;
+  margin-top: 2px;
+  min-height: 44px;
+  padding: 10px 24px;
   border-radius: 999px;
   border: 1.5px solid rgba(255, 234, 173, 0.62);
   background: linear-gradient(145deg, #215739, #10321f);
@@ -4471,13 +5539,13 @@ img {
 }
 
 .intro-dot {
+  display: inline-block;
   width: 9px;
   height: 9px;
   padding: 0;
   border-radius: 50%;
   border: 0;
   background: rgba(139, 105, 72, 0.3);
-  cursor: pointer;
   transition: transform 0.18s ease, background-color 0.18s ease;
 }
 

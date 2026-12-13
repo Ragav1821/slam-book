@@ -410,16 +410,12 @@ export const WelcomeIntro: React.FC<WelcomeIntroProps> = ({
             <span>Previous</span>
           </button>
 
-          <div className="intro-dots" role="tablist" aria-label="Introduction pages">
+          <div className="intro-dots" aria-label={`Introduction progress: page ${pageIndex + 1} of 3`}>
             {[0, 1, 2].map((idx) => (
-              <button
+              <span
                 key={idx}
-                type="button"
-                role="tab"
-                aria-selected={pageIndex === idx}
-                aria-label={`Welcome page ${idx + 1}`}
+                aria-hidden="true"
                 className={`intro-dot ${pageIndex === idx ? 'is-active' : ''}`}
-                onClick={() => goToPage(idx as 0 | 1 | 2)}
               />
             ))}
           </div>
