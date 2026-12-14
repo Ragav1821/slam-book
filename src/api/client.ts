@@ -186,7 +186,13 @@ export async function saveVisitorDraft(
 
 export async function lockVisitorEntry(
   id: string,
-  payload: { visitorName: string; nickname?: string; pages: SlamPage[]; photo?: string | null }
+  payload: {
+    visitorName: string;
+    nickname?: string;
+    pages: SlamPage[];
+    photo?: string | null;
+    cardConfig?: VisitorCardConfig;
+  }
 ): Promise<{ entry: VisitorEntry }> {
   return apiFetch(`/api/visitors/${encodeURIComponent(id)}/lock`, {
     method: 'POST',

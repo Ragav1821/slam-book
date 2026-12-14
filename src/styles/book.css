@@ -3817,7 +3817,8 @@ img {
   min-height: 30px;
 }
 
-.greeting-card-overlay[data-keepsake-theme='vintage-cream-gold'] {
+.greeting-card-overlay[data-keepsake-theme='vintage-cream-gold'],
+.pdf-export-staging[data-keepsake-theme='vintage-cream-gold'] {
   --ks-surface-a: #fbf4e2;
   --ks-surface-b: #f0e1be;
   --ks-ink: #2c1e16;
@@ -3829,7 +3830,8 @@ img {
   --ks-tile-bg: rgba(255, 251, 240, 0.85);
 }
 
-.greeting-card-overlay[data-keepsake-theme='royal-navy'] {
+.greeting-card-overlay[data-keepsake-theme='royal-navy'],
+.pdf-export-staging[data-keepsake-theme='royal-navy'] {
   --ks-surface-a: #10213d;
   --ks-surface-b: #193159;
   --ks-ink: #f7eed6;
@@ -3846,7 +3848,8 @@ img {
   --card-gold: #e0b857;
 }
 
-.greeting-card-overlay[data-keepsake-theme='pastel-floral'] {
+.greeting-card-overlay[data-keepsake-theme='pastel-floral'],
+.pdf-export-staging[data-keepsake-theme='pastel-floral'] {
   --ks-surface-a: #fff3f6;
   --ks-surface-b: #fce0e7;
   --ks-ink: #472133;
@@ -3863,7 +3866,8 @@ img {
   --card-gold: #c97f96;
 }
 
-.greeting-card-overlay[data-keepsake-theme='dark-neon'] {
+.greeting-card-overlay[data-keepsake-theme='dark-neon'],
+.pdf-export-staging[data-keepsake-theme='dark-neon'] {
   --ks-surface-a: #101425;
   --ks-surface-b: #1b223d;
   --ks-ink: #eef5ff;
@@ -3880,7 +3884,8 @@ img {
   --card-gold: #ff6ec7;
 }
 
-.greeting-card-overlay[data-keepsake-theme='sunset-memories'] {
+.greeting-card-overlay[data-keepsake-theme='sunset-memories'],
+.pdf-export-staging[data-keepsake-theme='sunset-memories'] {
   --ks-surface-a: #fff0e2;
   --ks-surface-b: #ffd9bf;
   --ks-ink: #4e1f14;
@@ -3897,7 +3902,8 @@ img {
   --card-gold: #df8638;
 }
 
-.greeting-card-overlay[data-keepsake-theme='botanical-friendship'] {
+.greeting-card-overlay[data-keepsake-theme='botanical-friendship'],
+.pdf-export-staging[data-keepsake-theme='botanical-friendship'] {
   --ks-surface-a: #f1f7ee;
   --ks-surface-b: #dcebdb;
   --ks-ink: #143624;
@@ -3914,19 +3920,22 @@ img {
   --card-gold: #a6853a;
 }
 
-.greeting-card-overlay[data-keepsake-typo='editorial-serif'] {
+.greeting-card-overlay[data-keepsake-typo='editorial-serif'],
+.pdf-export-staging[data-keepsake-typo='editorial-serif'] {
   --ks-heading-font: var(--font-display);
   --ks-body-font: var(--font-display);
   --ks-script-font: var(--font-hand);
 }
 
-.greeting-card-overlay[data-keepsake-typo='handwritten-letter'] {
+.greeting-card-overlay[data-keepsake-typo='handwritten-letter'],
+.pdf-export-staging[data-keepsake-typo='handwritten-letter'] {
   --ks-heading-font: var(--font-hand);
   --ks-body-font: var(--font-body);
   --ks-script-font: var(--font-hand);
 }
 
-.greeting-card-overlay[data-keepsake-typo='storybook-classic'] {
+.greeting-card-overlay[data-keepsake-typo='storybook-classic'],
+.pdf-export-staging[data-keepsake-typo='storybook-classic'] {
   --ks-heading-font: var(--font-display);
   --ks-body-font: var(--font-body);
   --ks-script-font: var(--font-hand);
@@ -4060,12 +4069,14 @@ img {
   border-radius: 5px;
 }
 
-.greeting-card-overlay[data-keepsake-border='1'] .keepsake-themed-border {
+.greeting-card-overlay[data-keepsake-border='1'] .keepsake-themed-border,
+.pdf-export-staging[data-keepsake-border='1'] .keepsake-themed-border {
   border-style: double;
   border-width: 3px;
 }
 
-.greeting-card-overlay[data-keepsake-border='2'] .keepsake-themed-border::after {
+.greeting-card-overlay[data-keepsake-border='2'] .keepsake-themed-border::after,
+.pdf-export-staging[data-keepsake-border='2'] .keepsake-themed-border::after {
   border-style: solid;
 }
 
@@ -4569,7 +4580,9 @@ img {
 }
 
 .greeting-card-overlay[data-keepsake-theme='royal-navy'] .keepsake-owner-signature-img,
-.greeting-card-overlay[data-keepsake-theme='dark-neon'] .keepsake-owner-signature-img {
+.greeting-card-overlay[data-keepsake-theme='dark-neon'] .keepsake-owner-signature-img,
+.pdf-export-staging[data-keepsake-theme='royal-navy'] .keepsake-owner-signature-img,
+.pdf-export-staging[data-keepsake-theme='dark-neon'] .keepsake-owner-signature-img {
   filter: brightness(0) invert(0.95) sepia(0.18);
 }
 
@@ -4820,9 +4833,16 @@ img {
 }
 
 .keepsake-p4-seq {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  width: 100%;
+  padding: 2px 10px;
   font-size: 0.78rem;
   font-weight: 700;
-  line-height: 1.35;
+  line-height: 1.4;
   color: var(--ks-muted);
 }
 

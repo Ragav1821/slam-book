@@ -1,11 +1,17 @@
 import { jsPDF } from 'jspdf';
 import { toPng } from 'html-to-image';
+import { CARD_THEMES, type NormalizedGreetingCardRecord } from '../constants/cardKeepsake';
 
 export interface PdfExportOptions {
   pageElements: HTMLElement[];
   visitorName: string;
   backdropColor: string;
   spotifyUrl?: string;
+}
+
+export interface GeneratePdfFromRecordOptions {
+  pageElements: HTMLElement[];
+  backdropColor?: string;
 }
 
 export function sanitizePdfFilenameSegment(name: string): string {
@@ -80,6 +86,22 @@ async function renderPageToPngDataUrl(
       },
     });
   }
+}
+
+export async function generateGreetingCardPDF(
+  entry: NormalizedGreetingCardRecord,
+  { pageElements, backdropColor }: GeneratePdfFromRecordOptions
+): Promise<{ filename: string; pageCount: number }> {
+  const themeMeta = CARD_THEMES.find((t) => t.id === entry.themeId) || CARD_THEMES[0];
+  const resolvedBackdrop = backdropColor || themeMeta.swatchPrimary;
+  const resolvedName = entry.name.trim() || 'Friend';
+
+  return exportFourPageGreetingCardPdf({
+    pageElements,
+    visitorName: resolvedName,
+    backdropColor: resolvedBackdrop,
+    spotifyUrl: entry.spotifyTrack?.url,
+  });
 }
 
 export async function exportFourPageGreetingCardPdf({

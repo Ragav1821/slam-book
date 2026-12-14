@@ -652,7 +652,7 @@ export async function createServerApp(options = {}) {
     const signatureDataUrl =
       sigRaw &&
       /^data:image\/(?:png|jpeg|webp);base64,[a-z0-9+/=]+$/i.test(sigRaw) &&
-      sigRaw.length <= 260000
+      sigRaw.length <= 450000
         ? sigRaw
         : null;
 
@@ -664,17 +664,23 @@ export async function createServerApp(options = {}) {
     const safeArtwork =
       rawArtwork && /^https?:\/\//i.test(rawArtwork) ? rawArtwork : undefined;
 
+    const emblemRaw = typeof raw.emblem === 'object' && raw.emblem ? raw.emblem.id : raw.emblem;
+    const moodRaw = typeof raw.mood === 'object' && raw.mood ? raw.mood.id : raw.mood;
+    const sealRaw = typeof raw.waxSeal === 'object' && raw.waxSeal ? raw.waxSeal.id : raw.waxSeal;
+    const quoteStyleRaw =
+      typeof raw.quoteStyle === 'object' && raw.quoteStyle ? raw.quoteStyle.id : raw.quoteStyle;
+
     return {
       themeId: cleanStr(raw.themeId, 40) || 'vintage-cream-gold',
-      emblemId: cleanStr(raw.emblemId, 40) || 'twin-stars',
+      emblemId: cleanStr(raw.emblemId || emblemRaw, 40) || 'twin-stars',
       borderPatternIndex: cleanInt(raw.borderPatternIndex, 0, 0, 20),
       illustrationIndex: cleanInt(raw.illustrationIndex, 0, 0, 20),
       typographyId: cleanStr(raw.typographyId, 40) || 'editorial-serif',
-      quoteStyleId: cleanStr(raw.quoteStyleId, 40) || 'warm',
+      quoteStyleId: cleanStr(raw.quoteStyleId || quoteStyleRaw, 40) || 'warm',
       quoteIndex: cleanInt(raw.quoteIndex, 0, 0, 500),
-      moodId: cleanStr(raw.moodId, 40) || 'coffee',
-      sealId: cleanStr(raw.sealId, 40) || 'star',
-      threeWordTag: cleanStr(raw.threeWordTag, 80),
+      moodId: cleanStr(raw.moodId || moodRaw, 40) || 'coffee',
+      sealId: cleanStr(raw.sealId || sealRaw, 40) || 'star',
+      threeWordTag: cleanStr(raw.threeWordTag || raw.threeWords, 80),
       signatureDataUrl,
       spotifyTrack: {
         trackId: cleanStr(rawTrack.trackId, 80),
@@ -782,6 +788,9 @@ export async function createServerApp(options = {}) {
         return res.status(400).json({ error: 'Write at least a short note or add a photo before locking!' });
       }
 
+      const incomingCardConfig =
+        req.body?.cardConfig !== undefined ? sanitizeCardConfig(req.body.cardConfig) : undefined;
+
       let cleanupAfterCommit = null;
       let uploadedForRollback = null;
 
@@ -800,6 +809,7 @@ export async function createServerApp(options = {}) {
             {
               nickname: nickname || null,
               pages,
+              ...(incomingCardConfig ? { cardConfig: incomingCardConfig } : {}),
               photoAssetId: photoPlan.photoAssetId,
               photoLegacy: photoPlan.photoAssetId !== undefined ? null : undefined,
               clearPhoto: photoPlan.clearPhoto,
@@ -861,7 +871,7 @@ export async function createServerApp(options = {}) {
     const signatureDataUrl =
       sigRaw &&
       /^data:image\/(?:png|jpeg|webp);base64,[a-z0-9+/=]+$/i.test(sigRaw) &&
-      sigRaw.length <= 260000
+      sigRaw.length <= 450000
         ? sigRaw
         : null;
 
@@ -873,17 +883,23 @@ export async function createServerApp(options = {}) {
     const safeArtwork =
       rawArtwork && /^https?:\/\//i.test(rawArtwork) ? rawArtwork : undefined;
 
+    const emblemRaw = typeof raw.emblem === 'object' && raw.emblem ? raw.emblem.id : raw.emblem;
+    const moodRaw = typeof raw.mood === 'object' && raw.mood ? raw.mood.id : raw.mood;
+    const sealRaw = typeof raw.waxSeal === 'object' && raw.waxSeal ? raw.waxSeal.id : raw.waxSeal;
+    const quoteStyleRaw =
+      typeof raw.quoteStyle === 'object' && raw.quoteStyle ? raw.quoteStyle.id : raw.quoteStyle;
+
     return {
       themeId: cleanStr(raw.themeId, 40) || 'vintage-cream-gold',
-      emblemId: cleanStr(raw.emblemId, 40) || 'twin-stars',
+      emblemId: cleanStr(raw.emblemId || emblemRaw, 40) || 'twin-stars',
       borderPatternIndex: cleanInt(raw.borderPatternIndex, 0, 0, 20),
       illustrationIndex: cleanInt(raw.illustrationIndex, 0, 0, 20),
       typographyId: cleanStr(raw.typographyId, 40) || 'editorial-serif',
-      quoteStyleId: cleanStr(raw.quoteStyleId, 40) || 'warm',
+      quoteStyleId: cleanStr(raw.quoteStyleId || quoteStyleRaw, 40) || 'warm',
       quoteIndex: cleanInt(raw.quoteIndex, 0, 0, 500),
-      moodId: cleanStr(raw.moodId, 40) || 'coffee',
-      sealId: cleanStr(raw.sealId, 40) || 'star',
-      threeWordTag: cleanStr(raw.threeWordTag, 80),
+      moodId: cleanStr(raw.moodId || moodRaw, 40) || 'coffee',
+      sealId: cleanStr(raw.sealId || sealRaw, 40) || 'star',
+      threeWordTag: cleanStr(raw.threeWordTag || raw.threeWords, 80),
       signatureDataUrl,
       spotifyTrack: {
         trackId: cleanStr(rawTrack.trackId, 80),

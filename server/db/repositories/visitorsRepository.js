@@ -235,6 +235,8 @@ export function createVisitorsRepository(adapter) {
       const nickname =
         patch.nickname !== undefined ? (patch.nickname ? String(patch.nickname) : null) : current.nickname;
       const pages = Array.isArray(patch.pages) ? patch.pages : current.pages;
+      const cardConfig =
+        patch.cardConfig !== undefined ? parseCardConfig(patch.cardConfig) : current.cardConfig;
       const photoAssetId = patch.clearPhoto
         ? null
         : patch.photoAssetId !== undefined
@@ -250,20 +252,35 @@ export function createVisitorsRepository(adapter) {
             : current.photoLegacy;
         const res = await trx.query(
           `UPDATE visitors
-           SET nickname = $1, pages_json = $2, photo = $3, photo_asset_id = $4, locked = 1, updated_at = $5
-           WHERE id = $6 AND deleted_at IS NULL
+           SET nickname = $1, pages_json = $2, card_config_json = $3, photo = $4, photo_asset_id = $5, locked = 1, updated_at = $6
+           WHERE id = $7 AND deleted_at IS NULL
            RETURNING id, name, name_normalized, nickname, pages_json, card_config_json, photo_asset_id, photo, created_at, updated_at, locked, deleted_at`,
-          [nickname, JSON.stringify(pages), photoLegacy, photoAssetId, now, String(id)]
+          [
+            nickname,
+            JSON.stringify(pages),
+            cardConfig ? JSON.stringify(cardConfig) : null,
+            photoLegacy,
+            photoAssetId,
+            now,
+            String(id),
+          ]
         );
         return mapVisitorRow(res.rows[0]);
       }
 
       const res = await trx.query(
         `UPDATE visitors
-         SET nickname = $1, pages_json = $2, photo_asset_id = $3, locked = TRUE, updated_at = $4
-         WHERE id = $5 AND deleted_at IS NULL
+         SET nickname = $1, pages_json = $2, card_config_json = $3, photo_asset_id = $4, locked = TRUE, updated_at = $5
+         WHERE id = $6 AND deleted_at IS NULL
          RETURNING id, name, name_normalized, nickname, pages_json, card_config_json, photo_asset_id, NULL AS photo, created_at, updated_at, locked, deleted_at`,
-        [nickname, JSON.stringify(pages), photoAssetId, now, String(id)]
+        [
+          nickname,
+          JSON.stringify(pages),
+          cardConfig ? JSON.stringify(cardConfig) : null,
+          photoAssetId,
+          now,
+          String(id),
+        ]
       );
       return mapVisitorRow(res.rows[0]);
     };

@@ -487,26 +487,38 @@ export function mergeCardPersonalization(
   const fallback = buildDefaultPersonalization(visitorSeed || 'friend');
   if (!parsed || typeof parsed !== 'object') return fallback;
 
-  const validTheme = CARD_THEMES.some((t) => t.id === parsed.themeId)
-    ? (parsed.themeId as CardThemeId)
+  const raw = parsed as Partial<CardPersonalization> & VisitorCardConfig;
+  const rawEmblem = typeof raw.emblem === 'string' ? raw.emblem : raw.emblemId;
+  const rawMood = typeof raw.mood === 'string' ? raw.mood : raw.moodId;
+  const rawSeal = typeof raw.waxSeal === 'string' ? raw.waxSeal : raw.sealId;
+  const rawQuoteStyle = typeof raw.quoteStyle === 'string' ? raw.quoteStyle : raw.quoteStyleId;
+  const rawThreeWords =
+    typeof raw.threeWordTag === 'string' && raw.threeWordTag.trim()
+      ? raw.threeWordTag
+      : typeof raw.threeWords === 'string'
+        ? raw.threeWords
+        : '';
+
+  const validTheme = CARD_THEMES.some((t) => t.id === raw.themeId)
+    ? (raw.themeId as CardThemeId)
     : fallback.themeId;
-  const validEmblem = FRIENDSHIP_EMBLEMS.some((e) => e.id === parsed.emblemId)
-    ? (parsed.emblemId as string)
+  const validEmblem = FRIENDSHIP_EMBLEMS.some((e) => e.id === rawEmblem)
+    ? (rawEmblem as string)
     : fallback.emblemId;
-  const validStyle = QUOTE_STYLES.some((q) => q.id === parsed.quoteStyleId)
-    ? (parsed.quoteStyleId as QuoteStyleId)
+  const validStyle = QUOTE_STYLES.some((q) => q.id === rawQuoteStyle)
+    ? (rawQuoteStyle as QuoteStyleId)
     : fallback.quoteStyleId;
-  const validTypo = TYPOGRAPHY_VARIANTS.includes(parsed.typographyId as TypographyVariantId)
-    ? (parsed.typographyId as TypographyVariantId)
+  const validTypo = TYPOGRAPHY_VARIANTS.includes(raw.typographyId as TypographyVariantId)
+    ? (raw.typographyId as TypographyVariantId)
     : fallback.typographyId;
-  const validMood = MOOD_HOBBY_EMBLEMS.some((m) => m.id === parsed.moodId)
-    ? (parsed.moodId as string)
+  const validMood = MOOD_HOBBY_EMBLEMS.some((m) => m.id === rawMood)
+    ? (rawMood as string)
     : fallback.moodId;
-  const validSeal = WAX_SEALS.some((s) => s.id === parsed.sealId)
-    ? (parsed.sealId as string)
+  const validSeal = WAX_SEALS.some((s) => s.id === rawSeal)
+    ? (rawSeal as string)
     : fallback.sealId;
 
-  const track = parsed.spotifyTrack;
+  const track = raw.spotifyTrack;
   const validLang =
     track && SONG_LANGUAGES.includes(track.language as SongLanguage)
       ? (track.language as SongLanguage)
@@ -516,26 +528,25 @@ export function mergeCardPersonalization(
     themeId: validTheme,
     emblemId: validEmblem,
     borderPatternIndex:
-      typeof parsed.borderPatternIndex === 'number'
-        ? parsed.borderPatternIndex
+      typeof raw.borderPatternIndex === 'number'
+        ? raw.borderPatternIndex
         : fallback.borderPatternIndex,
     illustrationIndex:
-      typeof parsed.illustrationIndex === 'number'
-        ? parsed.illustrationIndex
+      typeof raw.illustrationIndex === 'number'
+        ? raw.illustrationIndex
         : fallback.illustrationIndex,
     typographyId: validTypo,
     quoteStyleId: validStyle,
-    quoteIndex: typeof parsed.quoteIndex === 'number' ? parsed.quoteIndex : fallback.quoteIndex,
+    quoteIndex: typeof raw.quoteIndex === 'number' ? raw.quoteIndex : fallback.quoteIndex,
     moodId: validMood,
     sealId: validSeal,
-    threeWordTag:
-      typeof parsed.threeWordTag === 'string' && parsed.threeWordTag.trim()
-        ? limitThreeWords(parsed.threeWordTag)
-        : fallback.threeWordTag,
+    threeWordTag: rawThreeWords.trim()
+      ? limitThreeWords(rawThreeWords)
+      : fallback.threeWordTag,
     signatureDataUrl:
-      typeof parsed.signatureDataUrl === 'string' &&
-      parsed.signatureDataUrl.startsWith('data:image/')
-        ? parsed.signatureDataUrl
+      typeof raw.signatureDataUrl === 'string' &&
+      raw.signatureDataUrl.startsWith('data:image/')
+        ? raw.signatureDataUrl
         : null,
     spotifyTrack:
       track && typeof track.url === 'string' && track.url && typeof track.title === 'string'
@@ -676,6 +687,91 @@ export async function lookupSpotifyTrack(rawInput: string): Promise<SpotifyTrack
     url: canonicalUrl,
     title: 'Dedicated Spotify Track',
     artist: 'Tap Open on Spotify to listen',
+  };
+}
+
+export interface NormalizedGreetingCardRecord {
+  id: string;
+  name: string;
+  editionNumber: string;
+  sequentialNumber: number;
+  timestamp: {
+    iso: string;
+    date: string;
+    time: string;
+  };
+  themeId: CardThemeId;
+  typographyId: TypographyVariantId;
+  borderPatternIndex: number;
+  illustrationIndex: number;
+  emblem: FriendshipEmblem;
+  mood: MoodHobbyEmblem;
+  waxSeal: WaxSealStyle;
+  threeWords: string;
+  quoteStyle: {
+    id: QuoteStyleId;
+    label: string;
+    quotes: string[];
+  };
+  quoteIndex: number;
+  quoteText: string;
+  spotifyTrack: SpotifyTrackDedication;
+  signatureDataUrl: string | null;
+  specialMemory: string;
+  personalWishes: string;
+  finalMessage: string;
+}
+
+/**
+ * Normalizes a persisted VisitorEntry (from POST lock/card or GET /api/book) into
+ * one canonical keepsake record shared identically by User and Owner PDF downloads.
+ */
+export function normalizeGreetingCardRecord(
+  entry?: VisitorEntry | null,
+  sequentialNumber = 1,
+  fallbackVisitorName = 'Friend',
+  localOverride?: Partial<CardPersonalization> | VisitorCardConfig | null
+): NormalizedGreetingCardRecord {
+  const safeName = (entry?.name || fallbackVisitorName || 'Friend').trim() || 'Friend';
+  const seedKey = (entry?.id || safeName || 'friend').trim();
+  const merged = mergeCardPersonalization(seedKey, entry?.cardConfig || localOverride);
+  const seq = Number.isFinite(sequentialNumber) && sequentialNumber > 0 ? Math.floor(sequentialNumber) : 1;
+  const ist = formatIstSubmissionMeta(entry?.createdAt);
+  const highlights = extractVisitorHighlights(entry);
+
+  const emblem = FRIENDSHIP_EMBLEMS.find((e) => e.id === merged.emblemId) || FRIENDSHIP_EMBLEMS[0];
+  const mood = MOOD_HOBBY_EMBLEMS.find((m) => m.id === merged.moodId) || MOOD_HOBBY_EMBLEMS[0];
+  const waxSeal = WAX_SEALS.find((s) => s.id === merged.sealId) || WAX_SEALS[0];
+  const quoteStyle = QUOTE_STYLES.find((q) => q.id === merged.quoteStyleId) || QUOTE_STYLES[0];
+  const qList = quoteStyle.quotes;
+  const quoteText = qList[((merged.quoteIndex % qList.length) + qList.length) % qList.length];
+
+  return {
+    id: entry?.id || seedKey,
+    name: safeName,
+    editionNumber: formatSequentialPageNumber(seq),
+    sequentialNumber: seq,
+    timestamp: {
+      iso: entry?.createdAt || new Date().toISOString(),
+      date: ist.date,
+      time: ist.time,
+    },
+    themeId: merged.themeId,
+    typographyId: merged.typographyId,
+    borderPatternIndex: merged.borderPatternIndex,
+    illustrationIndex: merged.illustrationIndex,
+    emblem,
+    mood,
+    waxSeal,
+    threeWords: merged.threeWordTag,
+    quoteStyle,
+    quoteIndex: merged.quoteIndex,
+    quoteText,
+    spotifyTrack: merged.spotifyTrack,
+    signatureDataUrl: merged.signatureDataUrl,
+    specialMemory: highlights.specialMemory,
+    personalWishes: highlights.personalWish,
+    finalMessage: highlights.finalMessage,
   };
 }
 

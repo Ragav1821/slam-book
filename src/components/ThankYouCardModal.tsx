@@ -15,7 +15,7 @@ import {
   Share2,
   Sparkles,
 } from 'lucide-react';
-import { saveVisitorCardConfig } from '../api/client';
+import { fetchBook, saveVisitorCardConfig } from '../api/client';
 import { soundEngine } from '../audio/soundEngine';
 import { CARD_THANK_YOU } from '../constants/cardQuotes';
 import {
@@ -34,9 +34,11 @@ import {
   loadCardPersonalization,
   lookupSpotifyTrack,
   mergeCardPersonalization,
+  normalizeGreetingCardRecord,
   saveCardPersonalization,
   type CardPersonalization,
   type CardThemeId,
+  type NormalizedGreetingCardRecord,
   type QuoteStyleId,
   type SongLanguage,
 } from '../constants/cardKeepsake';
@@ -44,7 +46,7 @@ import { formatOwnerReadableName } from '../config';
 import type { VisitorEntry } from '../types';
 import { CardEmblemArtwork, FriendshipIllustrationDivider } from './CardEmblemArtwork';
 import { SignaturePad } from './SignaturePad';
-import { exportFourPageGreetingCardPdf } from '../utils/pdfCardExport';
+import { generateGreetingCardPDF } from '../utils/pdfCardExport';
 
 interface ThankYouCardModalProps {
   isOpen: boolean;
@@ -137,6 +139,7 @@ export const ThankYouCardModal: React.FC<ThankYouCardModalProps> = ({
   const [showPetals, setShowPetals] = useState(false);
   const [downloading, setDownloading] = useState(false);
   const [exportingPdf, setExportingPdf] = useState(false);
+  const [pdfRenderRecord, setPdfRenderRecord] = useState<NormalizedGreetingCardRecord | null>(null);
   const [actionStatus, setActionStatus] = useState('');
   const [coverImgFailed, setCoverImgFailed] = useState(false);
   const [feedbackVisible, setFeedbackVisible] = useState(false);
@@ -161,26 +164,31 @@ export const ThankYouCardModal: React.FC<ThankYouCardModalProps> = ({
   const scrollBodyRef = useRef<HTMLDivElement | null>(null);
   const statusTimerRef = useRef<number | null>(null);
 
-  const persistCardConfig = useCallback(async (entryId: string, config: CardPersonalization) => {
-    try {
-      const res = await saveVisitorCardConfig(entryId, config);
-      if (res?.entry) {
-        onCardConfigSavedRef.current?.(res.entry);
+  const persistCardConfig = useCallback(
+    async (entryId: string, config: CardPersonalization): Promise<VisitorEntry | null> => {
+      try {
+        const res = await saveVisitorCardConfig(entryId, config);
+        if (res?.entry) {
+          onCardConfigSavedRef.current?.(res.entry);
+          return res.entry;
+        }
+      } catch {
+        // Keep localStorage copy even if network save fails temporarily
       }
-    } catch {
-      // Keep localStorage copy even if network save fails temporarily
-    }
-  }, []);
+      return null;
+    },
+    []
+  );
 
-  const flushPendingCardSave = useCallback(async () => {
+  const flushPendingCardSave = useCallback(async (): Promise<VisitorEntry | null> => {
     if (saveTimerRef.current) {
       window.clearTimeout(saveTimerRef.current);
       saveTimerRef.current = null;
     }
     const pending = pendingSaveRef.current;
-    if (!pending) return;
+    if (!pending) return null;
     pendingSaveRef.current = null;
-    await persistCardConfig(pending.entryId, pending.config);
+    return persistCardConfig(pending.entryId, pending.config);
   }, [persistCardConfig]);
 
   const handleCloseModal = useCallback(() => {
@@ -377,6 +385,23 @@ export const ThankYouCardModal: React.FC<ThankYouCardModalProps> = ({
     return list[((personalization.quoteIndex % list.length) + list.length) % list.length];
   }, [activeQuoteStyle, personalization.quoteIndex]);
 
+  const savedPdfRecord = useMemo(
+    () =>
+      normalizeGreetingCardRecord(
+        visitorEntry,
+        sequentialNumber,
+        displayVisitorName,
+        personalization
+      ),
+    [visitorEntry, sequentialNumber, displayVisitorName, personalization]
+  );
+
+  const activePdfRecord = pdfRenderRecord || savedPdfRecord;
+  const activePdfTheme = useMemo(
+    () => CARD_THEMES.find((t) => t.id === activePdfRecord.themeId) || CARD_THEMES[0],
+    [activePdfRecord.themeId]
+  );
+
   const filteredSongs = useMemo(() => {
     const q = songSearch.trim().toLowerCase();
     return MULTILINGUAL_FRIENDSHIP_SONGS.filter((song) => {
@@ -488,24 +513,62 @@ export const ThankYouCardModal: React.FC<ThankYouCardModalProps> = ({
 
   const handleDownloadPdfCard = async () => {
     if (!canExportPdf || exportingPdf) return;
-    await flushPendingCardSave();
-    const elements = pdfPagesRef.current.filter((el): el is HTMLDivElement => el !== null);
-    if (elements.length !== 4) {
-      flashActionStatus('Could not prepare all 4 greeting card pages.');
-      return;
-    }
     setExportingPdf(true);
     try {
-      const { filename } = await exportFourPageGreetingCardPdf({
+      // Clear any queued timer first, then resolve the authoritative saved DB record.
+      await flushPendingCardSave();
+      let savedEntry: VisitorEntry | null = visitorEntry ?? null;
+      let resolvedSeq = sequentialNumber;
+
+      if (!readOnly && visitorEntry?.id) {
+        const persisted = await persistCardConfig(visitorEntry.id, personalization);
+        if (persisted) {
+          savedEntry = persisted;
+        }
+      } else if (visitorEntry?.id) {
+        try {
+          const freshBook = await fetchBook();
+          const idx = freshBook.entries.findIndex((e) => e.id === visitorEntry.id);
+          if (idx >= 0) {
+            savedEntry = freshBook.entries[idx];
+            resolvedSeq = idx + 1;
+          }
+        } catch {
+          // Use the entry already loaded from /api/book if offline
+        }
+      }
+
+      const normalizedRecord = normalizeGreetingCardRecord(
+        savedEntry,
+        resolvedSeq,
+        displayVisitorName,
+        !savedEntry?.cardConfig ? personalization : null
+      );
+
+      // Render staging pages strictly from the saved normalized record before capturing.
+      setPdfRenderRecord(normalizedRecord);
+      await new Promise<void>((resolve) => {
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+      });
+
+      const elements = pdfPagesRef.current.filter((el): el is HTMLDivElement => el !== null);
+      if (elements.length !== 4) {
+        flashActionStatus('Could not prepare all 4 greeting card pages.');
+        return;
+      }
+
+      const pdfTheme =
+        CARD_THEMES.find((t) => t.id === normalizedRecord.themeId) || CARD_THEMES[0];
+
+      const { filename } = await generateGreetingCardPDF(normalizedRecord, {
         pageElements: elements,
-        visitorName: displayVisitorName,
-        backdropColor: activeTheme.swatchPrimary,
-        spotifyUrl: personalization.spotifyTrack.url,
+        backdropColor: pdfTheme.swatchPrimary,
       });
       flashActionStatus(`Saved 4-page PDF: ${filename}`);
     } catch {
       flashActionStatus('Could not generate PDF greeting card. Please try again.');
     } finally {
+      setPdfRenderRecord(null);
       setExportingPdf(false);
     }
   };
@@ -1151,9 +1214,11 @@ export const ThankYouCardModal: React.FC<ThankYouCardModalProps> = ({
                 <section className="keepsake-page keepsake-page-4" data-testid="keepsake-page-4">
                   <div className="keepsake-p4-banner">
                     <span className="keepsake-eyebrow">Final Friendship Keepsake</span>
-                    <span className="keepsake-p4-seq">
-                      Edition {seqLabel} • Page 4 of 4
-                    </span>
+                    <div className="keepsake-p4-seq">
+                      <span>Edition {seqLabel}</span>
+                      <span aria-hidden="true">•</span>
+                      <span>Page 4 of 4</span>
+                    </div>
                   </div>
 
                   <div className="keepsake-highlights-grid">
@@ -1339,7 +1404,14 @@ export const ThankYouCardModal: React.FC<ThankYouCardModalProps> = ({
         </div>
 
         {canExportPdf && (
-          <div className="pdf-export-staging" aria-hidden="true" data-testid="pdf-export-staging">
+          <div
+            className="pdf-export-staging"
+            aria-hidden="true"
+            data-testid="pdf-export-staging"
+            data-keepsake-theme={activePdfRecord.themeId}
+            data-keepsake-typo={activePdfRecord.typographyId}
+            data-keepsake-border={activePdfRecord.borderPatternIndex}
+          >
             {/* PDF Page 1: Personalized Cover */}
             <div
               ref={(el) => {
@@ -1355,21 +1427,21 @@ export const ThankYouCardModal: React.FC<ThankYouCardModalProps> = ({
                 <span className="keepsake-corner br">✦</span>
               </div>
               <div className="keepsake-top-strip">
-                <span className="keepsake-theme-badge">{activeTheme.label}</span>
-                <span className="keepsake-identity-pill">{seqLabel} • Page 1 of 4</span>
+                <span className="keepsake-theme-badge">{activePdfTheme.label}</span>
+                <span className="keepsake-identity-pill">{activePdfRecord.editionNumber} • Page 1 of 4</span>
               </div>
               <div className="pdf-page-body keepsake-page keepsake-page-1">
                 <div className="keepsake-emblem-halo">
-                  <CardEmblemArtwork emblemId={activeEmblem.id} size={44} />
-                  <span className="keepsake-emblem-caption">{activeEmblem.label}</span>
+                  <CardEmblemArtwork emblemId={activePdfRecord.emblem.id} size={44} />
+                  <span className="keepsake-emblem-caption">{activePdfRecord.emblem.label}</span>
                 </div>
                 <div className="keepsake-cover-titles">
                   <span className="keepsake-owner-kicker">
                     {keepsakeOwner}&apos;s Friendship Keepsake
                   </span>
-                  <h2 className="keepsake-visitor-hero">{displayVisitorName}</h2>
+                  <h2 className="keepsake-visitor-hero">{activePdfRecord.name}</h2>
                   <span className="keepsake-edition-sub">
-                    {seqLabel} • {activeTheme.borderStyleLabel}
+                    {activePdfRecord.editionNumber} • {activePdfTheme.borderStyleLabel}
                   </span>
                 </div>
                 <div className="keepsake-polaroid-frame">
@@ -1383,16 +1455,16 @@ export const ThankYouCardModal: React.FC<ThankYouCardModalProps> = ({
                   </div>
                 </div>
                 <div className="keepsake-timestamp-card">
-                  <span className="keepsake-time-chip">📅 {istMeta.date}</span>
-                  <span className="keepsake-time-chip">🕒 {istMeta.time}</span>
+                  <span className="keepsake-time-chip">📅 {activePdfRecord.timestamp.date}</span>
+                  <span className="keepsake-time-chip">🕒 {activePdfRecord.timestamp.time}</span>
                 </div>
                 <div className="keepsake-cover-tags">
                   <span className="keepsake-pill">
-                    {activeMood.emoji} {activeMood.label}
+                    {activePdfRecord.mood.emoji} {activePdfRecord.mood.label}
                   </span>
-                  <span className="keepsake-pill">“{personalization.threeWordTag}”</span>
+                  <span className="keepsake-pill">“{activePdfRecord.threeWords}”</span>
                 </div>
-                <FriendshipIllustrationDivider variant={personalization.illustrationIndex} />
+                <FriendshipIllustrationDivider variant={activePdfRecord.illustrationIndex} />
               </div>
             </div>
 
@@ -1411,16 +1483,16 @@ export const ThankYouCardModal: React.FC<ThankYouCardModalProps> = ({
                 <span className="keepsake-corner br">✦</span>
               </div>
               <div className="keepsake-top-strip">
-                <span className="keepsake-theme-badge">{activeTheme.label}</span>
-                <span className="keepsake-identity-pill">{seqLabel} • Page 2 of 4</span>
+                <span className="keepsake-theme-badge">{activePdfTheme.label}</span>
+                <span className="keepsake-identity-pill">{activePdfRecord.editionNumber} • Page 2 of 4</span>
               </div>
               <div className="pdf-page-body keepsake-page keepsake-page-2">
                 <div className="keepsake-p2-banner">
-                  <CardEmblemArtwork emblemId={activeEmblem.id} size={32} />
+                  <CardEmblemArtwork emblemId={activePdfRecord.emblem.id} size={32} />
                   <span className="keepsake-eyebrow">A Heartfelt Thank You</span>
                   <Heart size={16} className="keepsake-inline-heart" />
                 </div>
-                <h2 className="card-dear-heading">Dear {displayVisitorName},</h2>
+                <h2 className="card-dear-heading">Dear {activePdfRecord.name},</h2>
                 <div className="keepsake-appreciation-box">
                   <p>
                     Thank you sincerely for taking the time to open these pages and share a true
@@ -1431,21 +1503,21 @@ export const ThankYouCardModal: React.FC<ThankYouCardModalProps> = ({
                     every line you wrote makes this collection priceless.
                   </p>
                 </div>
-                <FriendshipIllustrationDivider variant={personalization.illustrationIndex + 1} />
+                <FriendshipIllustrationDivider variant={activePdfRecord.illustrationIndex + 1} />
                 <div className="keepsake-quote-card">
-                  <span className="keepsake-quote-style-tag">✨ {activeQuoteStyle.label}</span>
+                  <span className="keepsake-quote-style-tag">✨ {activePdfRecord.quoteStyle.label}</span>
                   <blockquote className="card-quote-block">
                     <span className="card-quote-mark open">&ldquo;</span>
-                    <p>{activeQuote}</p>
+                    <p>{activePdfRecord.quoteText}</p>
                     <span className="card-quote-mark close">&rdquo;</span>
                   </blockquote>
                 </div>
                 <div className="keepsake-seal-closing-row">
                   <div
                     className="keepsake-wax-seal-badge"
-                    style={{ '--seal-tint': activeSeal.tint } as React.CSSProperties}
+                    style={{ '--seal-tint': activePdfRecord.waxSeal.tint } as React.CSSProperties}
                   >
-                    <span className="seal-glyph">{activeSeal.monogram}</span>
+                    <span className="seal-glyph">{activePdfRecord.waxSeal.monogram}</span>
                   </div>
                   <div className="keepsake-closing-copy">
                     <p className="card-thankyou-note">{CARD_THANK_YOU}</p>
@@ -1477,54 +1549,54 @@ export const ThankYouCardModal: React.FC<ThankYouCardModalProps> = ({
                 <span className="keepsake-corner br">✦</span>
               </div>
               <div className="keepsake-top-strip">
-                <span className="keepsake-theme-badge">{activeTheme.label}</span>
-                <span className="keepsake-identity-pill">{seqLabel} • Page 3 of 4</span>
+                <span className="keepsake-theme-badge">{activePdfTheme.label}</span>
+                <span className="keepsake-identity-pill">{activePdfRecord.editionNumber} • Page 3 of 4</span>
               </div>
               <div className="pdf-page-body keepsake-page keepsake-page-3">
                 <div className="keepsake-p3-header">
                   <span className="keepsake-eyebrow">Interactive Friendship Keepsake</span>
                   <p className="keepsake-p3-sub">
-                    {displayVisitorName}&apos;s personalized emblem, stamp, signature &amp; song
+                    {activePdfRecord.name}&apos;s personalized emblem, stamp, signature &amp; song
                   </p>
                 </div>
                 <div className="pdf-p3-grid">
                   <div className="keepsake-control-group">
                     <span className="keepsake-control-label">Friendship Emblem</span>
                     <div className="pdf-p3-val-row">
-                      <CardEmblemArtwork emblemId={activeEmblem.id} size={24} />
-                      <strong>{activeEmblem.label}</strong>
+                      <CardEmblemArtwork emblemId={activePdfRecord.emblem.id} size={24} />
+                      <strong>{activePdfRecord.emblem.label}</strong>
                     </div>
                   </div>
                   <div className="keepsake-control-group">
                     <span className="keepsake-control-label">Mood &amp; Wax Seal</span>
                     <div className="pdf-p3-val-row">
                       <span>
-                        {activeMood.emoji} {activeMood.label}
+                        {activePdfRecord.mood.emoji} {activePdfRecord.mood.label}
                       </span>
                       <span>
-                        • {activeSeal.emoji} {activeSeal.label}
+                        • {activePdfRecord.waxSeal.emoji} {activePdfRecord.waxSeal.label}
                       </span>
                     </div>
                   </div>
                 </div>
                 <div className="keepsake-control-group">
                   <span className="keepsake-control-label">Three Words &amp; Quote Style</span>
-                  <strong className="pdf-tag-val">“{personalization.threeWordTag}”</strong>
+                  <strong className="pdf-tag-val">“{activePdfRecord.threeWords}”</strong>
                   <p className="pdf-quote-mini">
-                    [{activeQuoteStyle.label}] &ldquo;{activeQuote}&rdquo;
+                    [{activePdfRecord.quoteStyle.label}] &ldquo;{activePdfRecord.quoteText}&rdquo;
                   </p>
                 </div>
                 <div className="keepsake-control-group">
                   <span className="keepsake-control-label">Visitor Handwritten Signature</span>
                   <div className="pdf-visitor-sig-box">
-                    {personalization.signatureDataUrl ? (
+                    {activePdfRecord.signatureDataUrl ? (
                       <img
-                        src={personalization.signatureDataUrl}
+                        src={activePdfRecord.signatureDataUrl}
                         alt=""
                         className="p4-signature-img"
                       />
                     ) : (
-                      <span className="p4-signature-cursive">{displayVisitorName}</span>
+                      <span className="p4-signature-cursive">{activePdfRecord.name}</span>
                     )}
                   </div>
                 </div>
@@ -1535,9 +1607,9 @@ export const ThankYouCardModal: React.FC<ThankYouCardModalProps> = ({
                   </span>
                   <div className="keepsake-spotify-preview">
                     <div className="spotify-art-wrap">
-                      {personalization.spotifyTrack.artworkUrl && !artworkFailed ? (
+                      {activePdfRecord.spotifyTrack.artworkUrl && !artworkFailed ? (
                         <img
-                          src={personalization.spotifyTrack.artworkUrl}
+                          src={activePdfRecord.spotifyTrack.artworkUrl}
                           alt=""
                           crossOrigin="anonymous"
                         />
@@ -1548,19 +1620,19 @@ export const ThankYouCardModal: React.FC<ThankYouCardModalProps> = ({
                       )}
                     </div>
                     <div className="spotify-track-info">
-                      <strong>{personalization.spotifyTrack.title}</strong>
+                      <strong>{activePdfRecord.spotifyTrack.title}</strong>
                       <span>
-                        {personalization.spotifyTrack.artist}
-                        {personalization.spotifyTrack.language
-                          ? ` • ${personalization.spotifyTrack.language}`
+                        {activePdfRecord.spotifyTrack.artist}
+                        {activePdfRecord.spotifyTrack.language
+                          ? ` • ${activePdfRecord.spotifyTrack.language}`
                           : ''}
                       </span>
                       <a
-                        href={personalization.spotifyTrack.url}
+                        href={activePdfRecord.spotifyTrack.url}
                         className="spotify-ext-link"
                         data-pdf-spotify-link
                       >
-                        <span>Open on Spotify ({personalization.spotifyTrack.url})</span>
+                        <span>Open on Spotify ({activePdfRecord.spotifyTrack.url})</span>
                       </a>
                     </div>
                   </div>
@@ -1583,66 +1655,70 @@ export const ThankYouCardModal: React.FC<ThankYouCardModalProps> = ({
                 <span className="keepsake-corner br">✦</span>
               </div>
               <div className="keepsake-top-strip">
-                <span className="keepsake-theme-badge">{activeTheme.label}</span>
-                <span className="keepsake-identity-pill">{seqLabel} • Page 4 of 4</span>
+                <span className="keepsake-theme-badge">{activePdfTheme.label}</span>
+                <span className="keepsake-identity-pill">{activePdfRecord.editionNumber} • Page 4 of 4</span>
               </div>
               <div className="pdf-page-body keepsake-page keepsake-page-4">
                 <div className="keepsake-p4-banner">
                   <span className="keepsake-eyebrow">Final Friendship Keepsake</span>
-                  <span className="keepsake-p4-seq">Edition {seqLabel} • Page 4 of 4</span>
+                  <div className="keepsake-p4-seq">
+                    <span className="keepsake-p4-edition">Edition {activePdfRecord.editionNumber}</span>
+                    <span className="keepsake-p4-sep" aria-hidden="true">•</span>
+                    <span className="keepsake-p4-pagecount">Page 4 of 4</span>
+                  </div>
                 </div>
                 <div className="keepsake-highlights-grid">
                   <div className="keepsake-highlight-tile">
                     <span className="highlight-label">✨ One Special Memory</span>
-                    <p>{highlights.specialMemory}</p>
+                    <p>{activePdfRecord.specialMemory}</p>
                   </div>
                   <div className="keepsake-highlight-tile">
                     <span className="highlight-label">🌟 Personal Wishes</span>
-                    <p>{highlights.personalWish}</p>
+                    <p>{activePdfRecord.personalWishes}</p>
                   </div>
                 </div>
                 <div className="keepsake-final-note-card">
                   <span className="highlight-label">💌 Final Friendship Message</span>
-                  <p>{highlights.finalMessage}</p>
+                  <p>{activePdfRecord.finalMessage}</p>
                 </div>
                 <div className="keepsake-p4-meta-row">
                   <a
-                    href={personalization.spotifyTrack.url}
+                    href={activePdfRecord.spotifyTrack.url}
                     className="keepsake-song-pill"
                     data-pdf-spotify-link
                   >
                     <Music size={13} />
                     <span>
-                      {personalization.spotifyTrack.title} — {personalization.spotifyTrack.artist}
+                      {activePdfRecord.spotifyTrack.title} — {activePdfRecord.spotifyTrack.artist}
                     </span>
                     <ExternalLink size={11} />
                   </a>
                   <span className="keepsake-pill">
-                    {activeMood.emoji} “{personalization.threeWordTag}”
+                    {activePdfRecord.mood.emoji} “{activePdfRecord.threeWords}”
                   </span>
                 </div>
                 <div className="keepsake-p4-footer-crest">
                   <div className="p4-emblem-col">
-                    <CardEmblemArtwork emblemId={activeEmblem.id} size={34} />
-                    <span className="p4-emblem-name">{activeEmblem.tagline}</span>
+                    <CardEmblemArtwork emblemId={activePdfRecord.emblem.id} size={34} />
+                    <span className="p4-emblem-name">{activePdfRecord.emblem.tagline}</span>
                   </div>
                   <div className="p4-signature-col">
-                    {personalization.signatureDataUrl ? (
+                    {activePdfRecord.signatureDataUrl ? (
                       <img
-                        src={personalization.signatureDataUrl}
+                        src={activePdfRecord.signatureDataUrl}
                         alt=""
                         className="p4-signature-img"
                       />
                     ) : (
-                      <span className="p4-signature-cursive">{displayVisitorName}</span>
+                      <span className="p4-signature-cursive">{activePdfRecord.name}</span>
                     )}
-                    <span className="p4-sign-caption">{displayVisitorName}&apos;s Mark</span>
+                    <span className="p4-sign-caption">{activePdfRecord.name}&apos;s Mark</span>
                   </div>
                   <div
                     className="keepsake-wax-seal-badge small"
-                    style={{ '--seal-tint': activeSeal.tint } as React.CSSProperties}
+                    style={{ '--seal-tint': activePdfRecord.waxSeal.tint } as React.CSSProperties}
                   >
-                    <span className="seal-glyph">{activeSeal.monogram}</span>
+                    <span className="seal-glyph">{activePdfRecord.waxSeal.monogram}</span>
                   </div>
                 </div>
                 <div className="keepsake-final-signoff">
@@ -1655,7 +1731,7 @@ export const ThankYouCardModal: React.FC<ThankYouCardModalProps> = ({
                   )}
                   <span className="card-signature-line">With love, {keepsakeOwner} 💛</span>
                   <span className="keepsake-final-stamp">
-                    📅 {istMeta.date} • 🕒 {istMeta.time} • {seqLabel}
+                    📅 {activePdfRecord.timestamp.date} • 🕒 {activePdfRecord.timestamp.time} • {activePdfRecord.editionNumber}
                   </span>
                 </div>
               </div>

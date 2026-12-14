@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { compressImageFile, lockVisitorEntry, saveVisitorDraft } from '../api/client';
 import { soundEngine } from '../audio/soundEngine';
+import { loadCardPersonalization, mergeCardPersonalization } from '../constants/cardKeepsake';
 import { formatOwnerReadableName, SLAM_BOOK_CONFIG } from '../config';
 import { ThankYouCardModal } from './ThankYouCardModal';
 import type { OwnerPhoto, SlamPage, VisitorEntry } from '../types';
@@ -819,18 +820,22 @@ export const SlamBook: React.FC<SlamBookProps> = ({
       }
       queuedSaveRef.current = false;
       const lockedVisitorName = activeEntry.name || visitorName;
-      await lockVisitorEntry(activeEntry.id, {
+      const visitorKey = activeEntry.id || lockedVisitorName;
+      const initialCardConfig = activeEntry.cardConfig
+        ? mergeCardPersonalization(visitorKey, activeEntry.cardConfig)
+        : loadCardPersonalization(visitorKey);
+      const { entry: lockedEntry } = await lockVisitorEntry(activeEntry.id, {
         visitorName,
         nickname: draftNickname,
         pages: draftPages,
         photo: draftPhoto,
+        cardConfig: initialCardConfig,
       });
       setSaveStatus('saved');
       soundEngine.playLockClick();
       soundEngine.playCoverThump();
       setShowLockConfirm(false);
       await onEntriesUpdated();
-      const visitorKey = activeEntry.id || lockedVisitorName;
       const entryOrder = Math.max(
         1,
         entries.findIndex((e) => e.id === activeEntry.id) + 1
@@ -838,18 +843,12 @@ export const SlamBook: React.FC<SlamBookProps> = ({
       setThankYouCardState({
         open: true,
         celebrate: true,
-        visitorName: lockedVisitorName,
+        visitorName: lockedEntry.name || lockedVisitorName,
         visitorKey,
-        entryId: activeEntry.id,
+        entryId: lockedEntry.id || activeEntry.id,
         sequentialNumber: entryOrder,
         readOnly: false,
-        snapshotEntry: {
-          ...activeEntry,
-          nickname: draftNickname,
-          pages: draftPages,
-          photo: draftPhoto,
-          locked: true,
-        },
+        snapshotEntry: lockedEntry,
         allowFeedback: !hasShownFeedbackForVisitor(visitorKey),
       });
     } catch (err) {

@@ -23,14 +23,19 @@ export interface SlamPage {
 export interface VisitorCardConfig {
   themeId?: string;
   emblemId?: string;
+  emblem?: string;
   borderPatternIndex?: number;
   illustrationIndex?: number;
   typographyId?: string;
   quoteStyleId?: string;
+  quoteStyle?: string;
   quoteIndex?: number;
   moodId?: string;
+  mood?: string;
   sealId?: string;
+  waxSeal?: string;
   threeWordTag?: string;
+  threeWords?: string;
   signatureDataUrl?: string | null;
   spotifyTrack?: {
     trackId: string;
