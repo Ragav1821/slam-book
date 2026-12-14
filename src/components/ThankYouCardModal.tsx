@@ -15,6 +15,7 @@ import {
   Share2,
   Sparkles,
 } from 'lucide-react';
+import { saveVisitorCardConfig } from '../api/client';
 import { soundEngine } from '../audio/soundEngine';
 import { CARD_THANK_YOU } from '../constants/cardQuotes';
 import {
@@ -32,6 +33,7 @@ import {
   limitThreeWords,
   loadCardPersonalization,
   lookupSpotifyTrack,
+  mergeCardPersonalization,
   saveCardPersonalization,
   type CardPersonalization,
   type CardThemeId,
@@ -57,6 +59,7 @@ interface ThankYouCardModalProps {
   canExportPdf?: boolean;
   allowFeedback?: boolean;
   onFeedbackShown?: () => void;
+  onCardConfigSaved?: (updatedEntry: VisitorEntry) => void;
   onClose: () => void;
 }
 
@@ -105,6 +108,7 @@ export const ThankYouCardModal: React.FC<ThankYouCardModalProps> = ({
   canExportPdf = false,
   allowFeedback = false,
   onFeedbackShown,
+  onCardConfigSaved,
   onClose,
 }) => {
   const effectiveSeed = (visitorKey || visitorEntry?.id || visitorName || 'friend').trim();
@@ -147,10 +151,42 @@ export const ThankYouCardModal: React.FC<ThankYouCardModalProps> = ({
   const feedbackTriggeredRef = useRef(false);
   const onFeedbackShownRef = useRef(onFeedbackShown);
   onFeedbackShownRef.current = onFeedbackShown;
+  const onCardConfigSavedRef = useRef(onCardConfigSaved);
+  onCardConfigSavedRef.current = onCardConfigSaved;
+  const saveTimerRef = useRef<number | null>(null);
+  const pendingSaveRef = useRef<{ entryId: string; config: CardPersonalization } | null>(null);
+  const hydratedSessionKeyRef = useRef<string>('');
   const captureRef = useRef<HTMLDivElement | null>(null);
   const pdfPagesRef = useRef<Array<HTMLDivElement | null>>([null, null, null, null]);
   const scrollBodyRef = useRef<HTMLDivElement | null>(null);
   const statusTimerRef = useRef<number | null>(null);
+
+  const persistCardConfig = useCallback(async (entryId: string, config: CardPersonalization) => {
+    try {
+      const res = await saveVisitorCardConfig(entryId, config);
+      if (res?.entry) {
+        onCardConfigSavedRef.current?.(res.entry);
+      }
+    } catch {
+      // Keep localStorage copy even if network save fails temporarily
+    }
+  }, []);
+
+  const flushPendingCardSave = useCallback(async () => {
+    if (saveTimerRef.current) {
+      window.clearTimeout(saveTimerRef.current);
+      saveTimerRef.current = null;
+    }
+    const pending = pendingSaveRef.current;
+    if (!pending) return;
+    pendingSaveRef.current = null;
+    await persistCardConfig(pending.entryId, pending.config);
+  }, [persistCardConfig]);
+
+  const handleCloseModal = useCallback(() => {
+    void flushPendingCardSave();
+    onClose();
+  }, [flushPendingCardSave, onClose]);
 
   useEffect(() => {
     if (typeof window === 'undefined' || !window.matchMedia) return;
@@ -168,6 +204,16 @@ export const ThankYouCardModal: React.FC<ThankYouCardModalProps> = ({
 
   useEffect(() => {
     if (!isOpen) {
+      hydratedSessionKeyRef.current = '';
+      if (saveTimerRef.current) {
+        window.clearTimeout(saveTimerRef.current);
+        saveTimerRef.current = null;
+      }
+      if (pendingSaveRef.current) {
+        const pending = pendingSaveRef.current;
+        pendingSaveRef.current = null;
+        void persistCardConfig(pending.entryId, pending.config);
+      }
       setShowPetals(false);
       setActionStatus('');
       setFeedbackVisible(false);
@@ -177,20 +223,37 @@ export const ThankYouCardModal: React.FC<ThankYouCardModalProps> = ({
       return;
     }
 
-    const loaded = loadCardPersonalization(effectiveSeed);
-    setPersonalization(loaded);
-    setSpotifyInput(loaded.spotifyTrack.url);
-    setSelectedSongLang(loaded.spotifyTrack.language || 'Tamil');
-    setSongSearch('');
-    setSpotifyMessage('');
-    setArtworkFailed(false);
-    setOwnerSigFailed(false);
-    setShowSpotifyEmbed(false);
-    setActivePage(0);
-    setCoverImgFailed(false);
-    setFeedbackVisible(false);
-    setSelectedFeedback(null);
-    feedbackTriggeredRef.current = false;
+    const sessionKey = `${visitorEntry?.id || effectiveSeed}:${readOnly ? 'ro' : 'rw'}`;
+    const alreadyHydrated = hydratedSessionKeyRef.current === sessionKey;
+
+    if (!alreadyHydrated) {
+      hydratedSessionKeyRef.current = sessionKey;
+      const serverConfig = visitorEntry?.cardConfig;
+      const loaded = serverConfig
+        ? mergeCardPersonalization(effectiveSeed, serverConfig)
+        : loadCardPersonalization(effectiveSeed);
+
+      if (serverConfig) {
+        saveCardPersonalization(effectiveSeed, loaded);
+      } else if (!readOnly && visitorEntry?.id) {
+        // Persist initial card personalization to DB immediately so Owner Mode matches User View.
+        void persistCardConfig(visitorEntry.id, loaded);
+      }
+
+      setPersonalization(loaded);
+      setSpotifyInput(loaded.spotifyTrack.url);
+      setSelectedSongLang(loaded.spotifyTrack.language || 'Tamil');
+      setSongSearch('');
+      setSpotifyMessage('');
+      setArtworkFailed(false);
+      setOwnerSigFailed(false);
+      setShowSpotifyEmbed(false);
+      setActivePage(0);
+      setCoverImgFailed(false);
+      setFeedbackVisible(false);
+      setSelectedFeedback(null);
+      feedbackTriggeredRef.current = false;
+    }
 
     if (prefersReducedMotion || !celebrateOnOpen) {
       setShowPetals(false);
@@ -205,7 +268,25 @@ export const ThankYouCardModal: React.FC<ThankYouCardModalProps> = ({
     return () => {
       window.clearTimeout(petalTimer);
     };
-  }, [isOpen, effectiveSeed, celebrateOnOpen, prefersReducedMotion]);
+  }, [
+    isOpen,
+    effectiveSeed,
+    visitorEntry?.id,
+    visitorEntry?.cardConfig,
+    readOnly,
+    celebrateOnOpen,
+    prefersReducedMotion,
+    persistCardConfig,
+  ]);
+
+  // If owner opens in readOnly while entries finish loading updated server cardConfig, sync cleanly.
+  useEffect(() => {
+    if (!isOpen || !readOnly || !visitorEntry?.cardConfig) return;
+    const merged = mergeCardPersonalization(effectiveSeed, visitorEntry.cardConfig);
+    setPersonalization(merged);
+    setSpotifyInput(merged.spotifyTrack.url);
+    setSelectedSongLang(merged.spotifyTrack.language || 'Tamil');
+  }, [isOpen, readOnly, effectiveSeed, visitorEntry?.cardConfig]);
 
   useEffect(() => {
     if (scrollBodyRef.current) {
@@ -216,6 +297,7 @@ export const ThankYouCardModal: React.FC<ThankYouCardModalProps> = ({
   useEffect(() => {
     return () => {
       if (statusTimerRef.current) window.clearTimeout(statusTimerRef.current);
+      if (saveTimerRef.current) window.clearTimeout(saveTimerRef.current);
     };
   }, []);
 
@@ -224,12 +306,12 @@ export const ThankYouCardModal: React.FC<ThankYouCardModalProps> = ({
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.stopPropagation();
-        onClose();
+        handleCloseModal();
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isOpen, onClose]);
+  }, [isOpen, handleCloseModal]);
 
   useEffect(() => {
     if (!isOpen || !allowFeedback || feedbackTriggeredRef.current) return;
@@ -248,10 +330,21 @@ export const ThankYouCardModal: React.FC<ThankYouCardModalProps> = ({
       setPersonalization((prev) => {
         const next = updater(prev);
         saveCardPersonalization(effectiveSeed, next);
+        if (visitorEntry?.id) {
+          pendingSaveRef.current = { entryId: visitorEntry.id, config: next };
+          if (saveTimerRef.current) window.clearTimeout(saveTimerRef.current);
+          saveTimerRef.current = window.setTimeout(() => {
+            saveTimerRef.current = null;
+            const pending = pendingSaveRef.current;
+            if (!pending) return;
+            pendingSaveRef.current = null;
+            void persistCardConfig(pending.entryId, pending.config);
+          }, 320);
+        }
         return next;
       });
     },
-    [effectiveSeed, readOnly]
+    [effectiveSeed, readOnly, visitorEntry?.id, persistCardConfig]
   );
 
   const activeTheme = useMemo(
@@ -395,6 +488,7 @@ export const ThankYouCardModal: React.FC<ThankYouCardModalProps> = ({
 
   const handleDownloadPdfCard = async () => {
     if (!canExportPdf || exportingPdf) return;
+    await flushPendingCardSave();
     const elements = pdfPagesRef.current.filter((el): el is HTMLDivElement => el !== null);
     if (elements.length !== 4) {
       flashActionStatus('Could not prepare all 4 greeting card pages.');
@@ -461,7 +555,7 @@ export const ThankYouCardModal: React.FC<ThankYouCardModalProps> = ({
       aria-modal="true"
       aria-label="Personalized four-page friendship keepsake card"
       onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        if (e.target === e.currentTarget) handleCloseModal();
       }}
     >
       {showPetals && !prefersReducedMotion && (
@@ -1229,7 +1323,7 @@ export const ThankYouCardModal: React.FC<ThankYouCardModalProps> = ({
                 type="button"
                 className="card-action-btn primary"
                 aria-label="Back to my page"
-                onClick={onClose}
+                onClick={handleCloseModal}
               >
                 <ArrowLeft size={15} />
                 <span>Back to my page</span>

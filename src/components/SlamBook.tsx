@@ -1892,6 +1892,12 @@ export const SlamBook: React.FC<SlamBookProps> = ({
           );
           setThankYouCardState((prev) => ({ ...prev, allowFeedback: false }));
         }}
+        onCardConfigSaved={(updatedEntry) => {
+          setThankYouCardState((prev) =>
+            prev.entryId === updatedEntry.id ? { ...prev, snapshotEntry: updatedEntry } : prev
+          );
+          void onEntriesUpdated();
+        }}
         onClose={() => setThankYouCardState((prev) => ({ ...prev, open: false }))}
       />
     </div>

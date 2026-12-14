@@ -597,6 +597,7 @@ export function createRestoreService({ db, storage }) {
               nameNormalized: v.nameNormalized,
               nickname: v.nickname,
               pages: v.pages,
+              cardConfig: v.cardConfig && typeof v.cardConfig === 'object' ? v.cardConfig : null,
               photoAssetId: null,
               createdAt: v.createdAt,
               updatedAt: v.updatedAt,

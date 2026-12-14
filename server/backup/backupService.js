@@ -200,6 +200,7 @@ export function createBackupService({ db, storage }) {
         nameNormalized: v.nameNormalized,
         nickname: v.nickname,
         pages: Array.isArray(v.pages) ? v.pages : [],
+        cardConfig: v.cardConfig && typeof v.cardConfig === 'object' ? v.cardConfig : null,
         photoAssetId: v.photoAssetId,
         createdAt: v.createdAt,
         updatedAt: v.updatedAt,

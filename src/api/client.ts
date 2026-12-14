@@ -9,6 +9,7 @@ import type {
   RestoreRunInfo,
   SlamPage,
   TrashedVisitorEntry,
+  VisitorCardConfig,
   VisitorEntry,
 } from '../types';
 
@@ -190,6 +191,16 @@ export async function lockVisitorEntry(
   return apiFetch(`/api/visitors/${encodeURIComponent(id)}/lock`, {
     method: 'POST',
     body: JSON.stringify(payload),
+  });
+}
+
+export async function saveVisitorCardConfig(
+  id: string,
+  cardConfig: VisitorCardConfig
+): Promise<{ entry: VisitorEntry }> {
+  return apiFetch(`/api/visitors/${encodeURIComponent(id)}/card`, {
+    method: 'PUT',
+    body: JSON.stringify({ cardConfig }),
   });
 }
 

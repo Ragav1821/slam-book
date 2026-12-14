@@ -14,6 +14,19 @@ function parsePages(val) {
   return [];
 }
 
+function parseCardConfig(val) {
+  if (val && typeof val === 'object' && !Array.isArray(val)) return val;
+  if (typeof val === 'string' && val.trim()) {
+    try {
+      const parsed = JSON.parse(val);
+      return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : null;
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
 function toIsoOrNull(val) {
   if (!val) return null;
   return val instanceof Date ? val.toISOString() : String(val);
@@ -27,6 +40,7 @@ function mapVisitorRow(row) {
     nameNormalized: String(row.name_normalized),
     nickname: row.nickname ?? null,
     pages: parsePages(row.pages_json),
+    cardConfig: parseCardConfig(row.card_config_json),
     photoAssetId: row.photo_asset_id ?? null,
     photoLegacy: row.photo ?? null,
     createdAt: toIsoOrNull(row.created_at),
@@ -40,7 +54,7 @@ export function createVisitorsRepository(adapter) {
   const exec = (tx) => tx || adapter;
 
   const baseSelect = `
-    SELECT id, name, name_normalized, nickname, pages_json, photo_asset_id,
+    SELECT id, name, name_normalized, nickname, pages_json, card_config_json, photo_asset_id,
            ${adapter.dialect === 'sqlite' ? 'photo,' : 'NULL AS photo,'}
            created_at, updated_at, locked, deleted_at
     FROM visitors
@@ -52,6 +66,7 @@ export function createVisitorsRepository(adapter) {
     const nameNormalized = String(input.nameNormalized || name).trim().toLowerCase();
     const nickname = input.nickname ? String(input.nickname) : null;
     const pages = Array.isArray(input.pages) ? input.pages : [];
+    const cardConfig = parseCardConfig(input.cardConfig);
     const photoAssetId = input.photoAssetId ?? null;
     const photoLegacy = input.photoLegacy ?? null;
     const createdAt = toIsoOrNull(input.createdAt) || new Date().toISOString();
@@ -62,22 +77,47 @@ export function createVisitorsRepository(adapter) {
     if (adapter.dialect === 'sqlite') {
       const res = await exec(tx).query(
         `INSERT INTO visitors (
-           id, name, name_normalized, nickname, pages_json, photo, photo_asset_id, created_at, updated_at, locked, deleted_at
+           id, name, name_normalized, nickname, pages_json, card_config_json, photo, photo_asset_id, created_at, updated_at, locked, deleted_at
          )
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
-         RETURNING id, name, name_normalized, nickname, pages_json, photo_asset_id, photo, created_at, updated_at, locked, deleted_at`,
-        [id, name, nameNormalized, nickname, JSON.stringify(pages), photoLegacy, photoAssetId, createdAt, updatedAt, locked, deletedAt]
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+         RETURNING id, name, name_normalized, nickname, pages_json, card_config_json, photo_asset_id, photo, created_at, updated_at, locked, deleted_at`,
+        [
+          id,
+          name,
+          nameNormalized,
+          nickname,
+          JSON.stringify(pages),
+          cardConfig ? JSON.stringify(cardConfig) : null,
+          photoLegacy,
+          photoAssetId,
+          createdAt,
+          updatedAt,
+          locked,
+          deletedAt,
+        ]
       );
       return mapVisitorRow(res.rows[0]);
     }
 
     const res = await exec(tx).query(
       `INSERT INTO visitors (
-         id, name, name_normalized, nickname, pages_json, photo_asset_id, created_at, updated_at, locked, deleted_at
+         id, name, name_normalized, nickname, pages_json, card_config_json, photo_asset_id, created_at, updated_at, locked, deleted_at
        )
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
-       RETURNING id, name, name_normalized, nickname, pages_json, photo_asset_id, NULL AS photo, created_at, updated_at, locked, deleted_at`,
-      [id, name, nameNormalized, nickname, JSON.stringify(pages), photoAssetId, createdAt, updatedAt, locked, deletedAt]
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+       RETURNING id, name, name_normalized, nickname, pages_json, card_config_json, photo_asset_id, NULL AS photo, created_at, updated_at, locked, deleted_at`,
+      [
+        id,
+        name,
+        nameNormalized,
+        nickname,
+        JSON.stringify(pages),
+        cardConfig ? JSON.stringify(cardConfig) : null,
+        photoAssetId,
+        createdAt,
+        updatedAt,
+        locked,
+        deletedAt,
+      ]
     );
     return mapVisitorRow(res.rows[0]);
   }
@@ -147,7 +187,7 @@ export function createVisitorsRepository(adapter) {
           `UPDATE visitors
            SET nickname = $1, pages_json = $2, photo = $3, photo_asset_id = $4, updated_at = $5
            WHERE id = $6 AND deleted_at IS NULL
-           RETURNING id, name, name_normalized, nickname, pages_json, photo_asset_id, photo, created_at, updated_at, locked, deleted_at`,
+           RETURNING id, name, name_normalized, nickname, pages_json, card_config_json, photo_asset_id, photo, created_at, updated_at, locked, deleted_at`,
           [nickname, JSON.stringify(pages), photoLegacy, photoAssetId, now, String(id)]
         );
         return mapVisitorRow(res.rows[0]);
@@ -157,13 +197,32 @@ export function createVisitorsRepository(adapter) {
         `UPDATE visitors
          SET nickname = $1, pages_json = $2, photo_asset_id = $3, updated_at = $4
          WHERE id = $5 AND deleted_at IS NULL
-         RETURNING id, name, name_normalized, nickname, pages_json, photo_asset_id, NULL AS photo, created_at, updated_at, locked, deleted_at`,
+         RETURNING id, name, name_normalized, nickname, pages_json, card_config_json, photo_asset_id, NULL AS photo, created_at, updated_at, locked, deleted_at`,
         [nickname, JSON.stringify(pages), photoAssetId, now, String(id)]
       );
       return mapVisitorRow(res.rows[0]);
     };
 
     return tx ? run(tx) : adapter.withTransaction(run);
+  }
+
+  async function updateVisitorCardConfig(id, cardConfig, tx) {
+    const normalized = parseCardConfig(cardConfig);
+    const now = new Date().toISOString();
+    const res = await exec(tx).query(
+      `UPDATE visitors
+       SET card_config_json = $1, updated_at = $2
+       WHERE id = $3 AND deleted_at IS NULL
+       RETURNING id, name, name_normalized, nickname, pages_json, card_config_json, photo_asset_id, ${
+         adapter.dialect === 'sqlite' ? 'photo,' : 'NULL AS photo,'
+       } created_at, updated_at, locked, deleted_at`,
+      [normalized ? JSON.stringify(normalized) : null, now, String(id)]
+    );
+    const row = mapVisitorRow(res.rows[0]);
+    if (!row) {
+      throw new NotFoundError('Visitor entry not found.');
+    }
+    return row;
   }
 
   async function lockVisitor(id, patch = {}, tx) {
@@ -193,7 +252,7 @@ export function createVisitorsRepository(adapter) {
           `UPDATE visitors
            SET nickname = $1, pages_json = $2, photo = $3, photo_asset_id = $4, locked = 1, updated_at = $5
            WHERE id = $6 AND deleted_at IS NULL
-           RETURNING id, name, name_normalized, nickname, pages_json, photo_asset_id, photo, created_at, updated_at, locked, deleted_at`,
+           RETURNING id, name, name_normalized, nickname, pages_json, card_config_json, photo_asset_id, photo, created_at, updated_at, locked, deleted_at`,
           [nickname, JSON.stringify(pages), photoLegacy, photoAssetId, now, String(id)]
         );
         return mapVisitorRow(res.rows[0]);
@@ -203,7 +262,7 @@ export function createVisitorsRepository(adapter) {
         `UPDATE visitors
          SET nickname = $1, pages_json = $2, photo_asset_id = $3, locked = TRUE, updated_at = $4
          WHERE id = $5 AND deleted_at IS NULL
-         RETURNING id, name, name_normalized, nickname, pages_json, photo_asset_id, NULL AS photo, created_at, updated_at, locked, deleted_at`,
+         RETURNING id, name, name_normalized, nickname, pages_json, card_config_json, photo_asset_id, NULL AS photo, created_at, updated_at, locked, deleted_at`,
         [nickname, JSON.stringify(pages), photoAssetId, now, String(id)]
       );
       return mapVisitorRow(res.rows[0]);
@@ -218,7 +277,7 @@ export function createVisitorsRepository(adapter) {
       `UPDATE visitors
        SET deleted_at = $1, updated_at = $1
        WHERE id = $2 AND deleted_at IS NULL
-       RETURNING id, name, name_normalized, nickname, pages_json, photo_asset_id, ${
+       RETURNING id, name, name_normalized, nickname, pages_json, card_config_json, photo_asset_id, ${
          adapter.dialect === 'sqlite' ? 'photo,' : 'NULL AS photo,'
        } created_at, updated_at, locked, deleted_at`,
       [stamp, String(id)]
@@ -245,7 +304,7 @@ export function createVisitorsRepository(adapter) {
         `UPDATE visitors
          SET deleted_at = NULL, updated_at = $1
          WHERE id = $2 AND deleted_at IS NOT NULL
-         RETURNING id, name, name_normalized, nickname, pages_json, photo_asset_id, ${
+         RETURNING id, name, name_normalized, nickname, pages_json, card_config_json, photo_asset_id, ${
            adapter.dialect === 'sqlite' ? 'photo,' : 'NULL AS photo,'
          } created_at, updated_at, locked, deleted_at`,
         [now, String(id)]
@@ -284,7 +343,7 @@ export function createVisitorsRepository(adapter) {
       `UPDATE visitors
        SET photo_asset_id = $1
        WHERE id = $2
-       RETURNING id, name, name_normalized, nickname, pages_json, photo_asset_id, ${
+       RETURNING id, name, name_normalized, nickname, pages_json, card_config_json, photo_asset_id, ${
          adapter.dialect === 'sqlite' ? 'photo,' : 'NULL AS photo,'
        } created_at, updated_at, locked, deleted_at`,
       [photoAssetId ?? null, String(id)]
@@ -296,7 +355,7 @@ export function createVisitorsRepository(adapter) {
     const res = await exec(tx).query(
       `DELETE FROM visitors
        WHERE id = $1
-       RETURNING id, name, name_normalized, nickname, pages_json, photo_asset_id, ${
+       RETURNING id, name, name_normalized, nickname, pages_json, card_config_json, photo_asset_id, ${
          adapter.dialect === 'sqlite' ? 'photo,' : 'NULL AS photo,'
        } created_at, updated_at, locked, deleted_at`,
       [String(id)]
@@ -311,7 +370,7 @@ export function createVisitorsRepository(adapter) {
     const res = await exec(tx).query(
       `DELETE FROM visitors
        WHERE id IN (${placeholders})
-       RETURNING id, name, name_normalized, nickname, pages_json, photo_asset_id, ${
+       RETURNING id, name, name_normalized, nickname, pages_json, card_config_json, photo_asset_id, ${
          adapter.dialect === 'sqlite' ? 'photo,' : 'NULL AS photo,'
        } created_at, updated_at, locked, deleted_at`,
       uniqueIds
@@ -327,6 +386,7 @@ export function createVisitorsRepository(adapter) {
     listTrash,
     listAll,
     updateVisitorContent,
+    updateVisitorCardConfig,
     lockVisitor,
     softDeleteVisitor,
     restoreVisitor,

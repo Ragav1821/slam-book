@@ -170,6 +170,7 @@ function formatEntryForViewer(visitor, { isOwner, visitorSession }) {
       name: visitor.name,
       nickname: visitor.nickname || '',
       pages,
+      cardConfig: visitor.cardConfig || null,
       photo: photoUrl,
       createdAt: visitor.createdAt,
       locked,
@@ -636,6 +637,106 @@ export async function createServerApp(options = {}) {
     })
   );
 
+  function sanitizeCardConfig(raw) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+      return null;
+    }
+    const cleanStr = (v, max = 80) =>
+      typeof v === 'string' ? v.trim().slice(0, max) : '';
+    const cleanInt = (v, fallback = 0, min = 0, max = 1000) => {
+      const n = Number(v);
+      return Number.isFinite(n) ? Math.min(max, Math.max(min, Math.trunc(n))) : fallback;
+    };
+
+    const sigRaw = typeof raw.signatureDataUrl === 'string' ? raw.signatureDataUrl.trim() : '';
+    const signatureDataUrl =
+      sigRaw &&
+      /^data:image\/(?:png|jpeg|webp);base64,[a-z0-9+/=]+$/i.test(sigRaw) &&
+      sigRaw.length <= 260000
+        ? sigRaw
+        : null;
+
+    const rawTrack = raw.spotifyTrack && typeof raw.spotifyTrack === 'object' ? raw.spotifyTrack : {};
+    const rawUrl = cleanStr(rawTrack.url, 320);
+    const safeUrl =
+      rawUrl && /^https:\/\/open\.spotify\.com\//i.test(rawUrl) ? rawUrl : '';
+    const rawArtwork = cleanStr(rawTrack.artworkUrl, 500);
+    const safeArtwork =
+      rawArtwork && /^https?:\/\//i.test(rawArtwork) ? rawArtwork : undefined;
+
+    return {
+      themeId: cleanStr(raw.themeId, 40) || 'vintage-cream-gold',
+      emblemId: cleanStr(raw.emblemId, 40) || 'twin-stars',
+      borderPatternIndex: cleanInt(raw.borderPatternIndex, 0, 0, 20),
+      illustrationIndex: cleanInt(raw.illustrationIndex, 0, 0, 20),
+      typographyId: cleanStr(raw.typographyId, 40) || 'editorial-serif',
+      quoteStyleId: cleanStr(raw.quoteStyleId, 40) || 'warm',
+      quoteIndex: cleanInt(raw.quoteIndex, 0, 0, 500),
+      moodId: cleanStr(raw.moodId, 40) || 'coffee',
+      sealId: cleanStr(raw.sealId, 40) || 'star',
+      threeWordTag: cleanStr(raw.threeWordTag, 80),
+      signatureDataUrl,
+      spotifyTrack: {
+        trackId: cleanStr(rawTrack.trackId, 80),
+        url: safeUrl,
+        title: cleanStr(rawTrack.title, 140),
+        artist: cleanStr(rawTrack.artist, 140),
+        ...(cleanStr(rawTrack.language, 30) ? { language: cleanStr(rawTrack.language, 30) } : {}),
+        ...(cleanStr(rawTrack.note, 240) ? { note: cleanStr(rawTrack.note, 240) } : {}),
+        ...(safeArtwork ? { artworkUrl: safeArtwork } : {}),
+      },
+    };
+  }
+
+  app.put(
+    '/api/visitors/:id/card',
+    asyncHandler(async (req, res) => {
+      const { id } = req.params;
+      const { isOwner, visitorSession } = await resolveAuth(req);
+      const existing = await db.visitors.findById(id, { includeDeleted: false });
+
+      if (!existing) {
+        return res.status(404).json({ error: 'Entry not found.' });
+      }
+      if (!isOwner && (!visitorSession || visitorSession.id !== existing.id)) {
+        return res.status(403).json({ error: 'You can only customize your own greeting card.' });
+      }
+
+      const rawConfig = req.body && typeof req.body === 'object' && 'cardConfig' in req.body
+        ? req.body.cardConfig
+        : req.body;
+      const sanitized = sanitizeCardConfig(rawConfig);
+      if (!sanitized) {
+        return res.status(400).json({ error: 'Invalid greeting card configuration payload.' });
+      }
+
+      const updated = await db.withTransaction(async (tx) => {
+        const row = await db.visitors.updateVisitorCardConfig(id, sanitized, tx);
+        await db.audit.recordEvent(
+          {
+            actorType: isOwner ? 'owner' : 'visitor',
+            actorId: isOwner ? 'owner' : existing.id,
+            action: 'visitor_card_update',
+            targetType: 'visitor',
+            targetId: existing.id,
+            details: {
+              themeId: sanitized.themeId,
+              emblemId: sanitized.emblemId,
+              hasSignature: Boolean(sanitized.signatureDataUrl),
+              songTrackId: sanitized.spotifyTrack?.trackId || '',
+            },
+          },
+          tx
+        );
+        return row;
+      });
+
+      return res.json({
+        entry: formatEntryForViewer(updated, { isOwner, visitorSession }),
+      });
+    })
+  );
+
   app.post(
     '/api/visitors/:id/lock',
     asyncHandler(async (req, res) => {
@@ -742,6 +843,106 @@ export async function createServerApp(options = {}) {
         }
         throw err;
       }
+    })
+  );
+
+  function sanitizeCardConfig(raw) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+      return null;
+    }
+    const cleanStr = (v, max = 80) =>
+      typeof v === 'string' ? v.trim().slice(0, max) : '';
+    const cleanInt = (v, fallback = 0, min = 0, max = 1000) => {
+      const n = Number(v);
+      return Number.isFinite(n) ? Math.min(max, Math.max(min, Math.trunc(n))) : fallback;
+    };
+
+    const sigRaw = typeof raw.signatureDataUrl === 'string' ? raw.signatureDataUrl.trim() : '';
+    const signatureDataUrl =
+      sigRaw &&
+      /^data:image\/(?:png|jpeg|webp);base64,[a-z0-9+/=]+$/i.test(sigRaw) &&
+      sigRaw.length <= 260000
+        ? sigRaw
+        : null;
+
+    const rawTrack = raw.spotifyTrack && typeof raw.spotifyTrack === 'object' ? raw.spotifyTrack : {};
+    const rawUrl = cleanStr(rawTrack.url, 320);
+    const safeUrl =
+      rawUrl && /^https:\/\/open\.spotify\.com\//i.test(rawUrl) ? rawUrl : '';
+    const rawArtwork = cleanStr(rawTrack.artworkUrl, 500);
+    const safeArtwork =
+      rawArtwork && /^https?:\/\//i.test(rawArtwork) ? rawArtwork : undefined;
+
+    return {
+      themeId: cleanStr(raw.themeId, 40) || 'vintage-cream-gold',
+      emblemId: cleanStr(raw.emblemId, 40) || 'twin-stars',
+      borderPatternIndex: cleanInt(raw.borderPatternIndex, 0, 0, 20),
+      illustrationIndex: cleanInt(raw.illustrationIndex, 0, 0, 20),
+      typographyId: cleanStr(raw.typographyId, 40) || 'editorial-serif',
+      quoteStyleId: cleanStr(raw.quoteStyleId, 40) || 'warm',
+      quoteIndex: cleanInt(raw.quoteIndex, 0, 0, 500),
+      moodId: cleanStr(raw.moodId, 40) || 'coffee',
+      sealId: cleanStr(raw.sealId, 40) || 'star',
+      threeWordTag: cleanStr(raw.threeWordTag, 80),
+      signatureDataUrl,
+      spotifyTrack: {
+        trackId: cleanStr(rawTrack.trackId, 80),
+        url: safeUrl,
+        title: cleanStr(rawTrack.title, 140),
+        artist: cleanStr(rawTrack.artist, 140),
+        ...(cleanStr(rawTrack.language, 30) ? { language: cleanStr(rawTrack.language, 30) } : {}),
+        ...(cleanStr(rawTrack.note, 240) ? { note: cleanStr(rawTrack.note, 240) } : {}),
+        ...(safeArtwork ? { artworkUrl: safeArtwork } : {}),
+      },
+    };
+  }
+
+  app.put(
+    '/api/visitors/:id/card',
+    asyncHandler(async (req, res) => {
+      const { id } = req.params;
+      const { isOwner, visitorSession } = await resolveAuth(req);
+      const existing = await db.visitors.findById(id, { includeDeleted: false });
+
+      if (!existing) {
+        return res.status(404).json({ error: 'Entry not found.' });
+      }
+      if (!isOwner && (!visitorSession || visitorSession.id !== existing.id)) {
+        return res.status(403).json({ error: 'You can only customize your own greeting card.' });
+      }
+
+      const rawConfig = req.body && typeof req.body === 'object' && 'cardConfig' in req.body
+        ? req.body.cardConfig
+        : req.body;
+      const sanitized = sanitizeCardConfig(rawConfig);
+      if (!sanitized) {
+        return res.status(400).json({ error: 'Invalid greeting card configuration payload.' });
+      }
+
+      const updated = await db.withTransaction(async (tx) => {
+        const row = await db.visitors.updateVisitorCardConfig(id, sanitized, tx);
+        await db.audit.recordEvent(
+          {
+            actorType: isOwner ? 'owner' : 'visitor',
+            actorId: isOwner ? 'owner' : existing.id,
+            action: 'visitor_card_update',
+            targetType: 'visitor',
+            targetId: existing.id,
+            details: {
+              themeId: sanitized.themeId,
+              emblemId: sanitized.emblemId,
+              hasSignature: Boolean(sanitized.signatureDataUrl),
+              songTrackId: sanitized.spotifyTrack?.trackId || '',
+            },
+          },
+          tx
+        );
+        return row;
+      });
+
+      return res.json({
+        entry: formatEntryForViewer(updated, { isOwner, visitorSession }),
+      });
     })
   );
 

@@ -3470,13 +3470,15 @@ img {
 }
 
 .card-dear-heading {
-  margin: 0;
+  margin: 2px 0 6px;
+  padding: 2px 4px;
   font-family: var(--font-hand);
-  font-size: clamp(1.6rem, 4.2vw, 2.15rem);
+  font-size: clamp(1.5rem, 4vw, 2.05rem);
   font-weight: 700;
-  line-height: 1.15;
+  line-height: 1.32;
   color: var(--card-ink);
   overflow-wrap: anywhere;
+  flex-shrink: 0;
 }
 
 .card-quote-block {
@@ -4124,7 +4126,11 @@ img {
   flex-direction: column;
   align-items: center;
   text-align: center;
-  gap: clamp(8px, 1.5dvh, 13px);
+  gap: clamp(9px, 1.5dvh, 14px);
+}
+
+.keepsake-page > * {
+  flex-shrink: 0;
 }
 
 .keepsake-emblem-halo {
@@ -4160,10 +4166,11 @@ img {
 
 .keepsake-visitor-hero {
   margin: 0;
+  padding: 2px 6px;
   font-family: var(--ks-script-font, var(--font-hand));
-  font-size: clamp(1.8rem, 5vw, 2.55rem);
+  font-size: clamp(1.75rem, 4.8vw, 2.5rem);
   font-weight: 700;
-  line-height: 1.08;
+  line-height: 1.24;
   color: var(--ks-ink);
   overflow-wrap: anywhere;
 }
@@ -4247,18 +4254,24 @@ img {
 .keepsake-p2-banner {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
+  flex-wrap: nowrap;
   gap: 8px;
+  line-height: 1.35;
   color: var(--ks-gold);
+  flex-shrink: 0;
 }
 
 .keepsake-inline-heart {
   color: var(--ks-accent);
+  flex-shrink: 0;
 }
 
 .keepsake-eyebrow {
   font-family: var(--ks-heading-font, var(--font-display));
-  font-size: clamp(0.78rem, 1.7vw, 0.92rem);
+  font-size: clamp(0.76rem, 1.7vw, 0.92rem);
   font-weight: 700;
+  line-height: 1.38;
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--ks-gold);
@@ -4267,6 +4280,8 @@ img {
 .keepsake-page .card-dear-heading {
   color: var(--ks-ink);
   font-family: var(--ks-script-font, var(--font-hand));
+  line-height: 1.32;
+  margin: 2px 0 6px;
 }
 
 .keepsake-appreciation-box {
@@ -4799,12 +4814,15 @@ img {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
+  gap: 6px;
+  margin-bottom: 2px;
+  flex-shrink: 0;
 }
 
 .keepsake-p4-seq {
-  font-size: 0.76rem;
+  font-size: 0.78rem;
   font-weight: 700;
+  line-height: 1.35;
   color: var(--ks-muted);
 }
 
@@ -6004,11 +6022,77 @@ img {
 }
 
 .pdf-page-body {
+  position: relative;
+  z-index: 2;
   flex: 1 1 auto;
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  padding: 14px 8px 8px;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 13px;
+  padding: 18px 12px 12px;
+}
+
+.pdf-page-body > * {
+  flex-shrink: 0;
+}
+
+/* Lock PDF export layout to fixed desktop proportions regardless of device viewport */
+.pdf-export-page .keepsake-eyebrow {
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.pdf-export-page .keepsake-p2-banner {
+  margin-top: 4px;
+}
+
+.pdf-export-page .card-dear-heading {
+  font-size: 28px;
+  line-height: 1.34;
+  margin: 4px 0 6px;
+}
+
+.pdf-export-page .keepsake-visitor-hero {
+  font-size: 36px;
+  line-height: 1.24;
+}
+
+.pdf-export-page .keepsake-owner-kicker {
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+.pdf-export-page .keepsake-appreciation-box p,
+.pdf-export-page .keepsake-highlight-tile p,
+.pdf-export-page .keepsake-final-note-card p {
+  font-size: 13.5px;
+  line-height: 1.48;
+}
+
+.pdf-export-page .card-quote-block p {
+  font-size: 16.5px;
+  line-height: 1.44;
+}
+
+.pdf-export-page .keepsake-polaroid-photo-wrap,
+.pdf-export-page .keepsake-polaroid-photo-wrap .card-cover-photo {
+  max-height: 170px;
+}
+
+.pdf-export-page .keepsake-highlights-grid {
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.pdf-export-page .keepsake-p4-banner {
+  gap: 6px;
+  margin-bottom: 2px;
+}
+
+.pdf-export-page .keepsake-p4-seq {
+  font-size: 12px;
+  line-height: 1.35;
 }
 
 .pdf-p3-grid {

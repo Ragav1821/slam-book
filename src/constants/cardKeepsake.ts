@@ -1,5 +1,5 @@
 import { QUOTES } from './cardQuotes';
-import type { VisitorEntry } from '../types';
+import type { VisitorCardConfig, VisitorEntry } from '../types';
 
 export type CardThemeId =
   | 'vintage-cream-gold'
@@ -480,6 +480,80 @@ function getStorageKey(visitorKey: string): string {
   return `slambook_card_personalization_v1:${visitorKey.trim() || 'guest'}`;
 }
 
+export function mergeCardPersonalization(
+  visitorSeed: string,
+  parsed?: Partial<CardPersonalization> | VisitorCardConfig | null
+): CardPersonalization {
+  const fallback = buildDefaultPersonalization(visitorSeed || 'friend');
+  if (!parsed || typeof parsed !== 'object') return fallback;
+
+  const validTheme = CARD_THEMES.some((t) => t.id === parsed.themeId)
+    ? (parsed.themeId as CardThemeId)
+    : fallback.themeId;
+  const validEmblem = FRIENDSHIP_EMBLEMS.some((e) => e.id === parsed.emblemId)
+    ? (parsed.emblemId as string)
+    : fallback.emblemId;
+  const validStyle = QUOTE_STYLES.some((q) => q.id === parsed.quoteStyleId)
+    ? (parsed.quoteStyleId as QuoteStyleId)
+    : fallback.quoteStyleId;
+  const validTypo = TYPOGRAPHY_VARIANTS.includes(parsed.typographyId as TypographyVariantId)
+    ? (parsed.typographyId as TypographyVariantId)
+    : fallback.typographyId;
+  const validMood = MOOD_HOBBY_EMBLEMS.some((m) => m.id === parsed.moodId)
+    ? (parsed.moodId as string)
+    : fallback.moodId;
+  const validSeal = WAX_SEALS.some((s) => s.id === parsed.sealId)
+    ? (parsed.sealId as string)
+    : fallback.sealId;
+
+  const track = parsed.spotifyTrack;
+  const validLang =
+    track && SONG_LANGUAGES.includes(track.language as SongLanguage)
+      ? (track.language as SongLanguage)
+      : undefined;
+
+  return {
+    themeId: validTheme,
+    emblemId: validEmblem,
+    borderPatternIndex:
+      typeof parsed.borderPatternIndex === 'number'
+        ? parsed.borderPatternIndex
+        : fallback.borderPatternIndex,
+    illustrationIndex:
+      typeof parsed.illustrationIndex === 'number'
+        ? parsed.illustrationIndex
+        : fallback.illustrationIndex,
+    typographyId: validTypo,
+    quoteStyleId: validStyle,
+    quoteIndex: typeof parsed.quoteIndex === 'number' ? parsed.quoteIndex : fallback.quoteIndex,
+    moodId: validMood,
+    sealId: validSeal,
+    threeWordTag:
+      typeof parsed.threeWordTag === 'string' && parsed.threeWordTag.trim()
+        ? limitThreeWords(parsed.threeWordTag)
+        : fallback.threeWordTag,
+    signatureDataUrl:
+      typeof parsed.signatureDataUrl === 'string' &&
+      parsed.signatureDataUrl.startsWith('data:image/')
+        ? parsed.signatureDataUrl
+        : null,
+    spotifyTrack:
+      track && typeof track.url === 'string' && track.url && typeof track.title === 'string'
+        ? {
+            trackId: String(track.trackId || extractSpotifyTrackId(track.url) || ''),
+            url: track.url,
+            title: track.title,
+            artist: String(track.artist || ''),
+            ...(validLang ? { language: validLang } : {}),
+            ...(typeof track.note === 'string' && track.note ? { note: track.note } : {}),
+            ...(typeof track.artworkUrl === 'string' && track.artworkUrl
+              ? { artworkUrl: track.artworkUrl }
+              : {}),
+          }
+        : fallback.spotifyTrack,
+  };
+}
+
 export function loadCardPersonalization(visitorKey: string): CardPersonalization {
   const fallback = buildDefaultPersonalization(visitorKey || 'friend');
   if (typeof window === 'undefined' || !visitorKey) return fallback;
@@ -487,57 +561,7 @@ export function loadCardPersonalization(visitorKey: string): CardPersonalization
     const raw = window.localStorage.getItem(getStorageKey(visitorKey));
     if (!raw) return fallback;
     const parsed = JSON.parse(raw) as Partial<CardPersonalization>;
-    const validTheme = CARD_THEMES.some((t) => t.id === parsed.themeId)
-      ? (parsed.themeId as CardThemeId)
-      : fallback.themeId;
-    const validEmblem = FRIENDSHIP_EMBLEMS.some((e) => e.id === parsed.emblemId)
-      ? (parsed.emblemId as string)
-      : fallback.emblemId;
-    const validStyle = QUOTE_STYLES.some((q) => q.id === parsed.quoteStyleId)
-      ? (parsed.quoteStyleId as QuoteStyleId)
-      : fallback.quoteStyleId;
-    const validTypo = TYPOGRAPHY_VARIANTS.includes(parsed.typographyId as TypographyVariantId)
-      ? (parsed.typographyId as TypographyVariantId)
-      : fallback.typographyId;
-    const validMood = MOOD_HOBBY_EMBLEMS.some((m) => m.id === parsed.moodId)
-      ? (parsed.moodId as string)
-      : fallback.moodId;
-    const validSeal = WAX_SEALS.some((s) => s.id === parsed.sealId)
-      ? (parsed.sealId as string)
-      : fallback.sealId;
-
-    return {
-      themeId: validTheme,
-      emblemId: validEmblem,
-      borderPatternIndex:
-        typeof parsed.borderPatternIndex === 'number'
-          ? parsed.borderPatternIndex
-          : fallback.borderPatternIndex,
-      illustrationIndex:
-        typeof parsed.illustrationIndex === 'number'
-          ? parsed.illustrationIndex
-          : fallback.illustrationIndex,
-      typographyId: validTypo,
-      quoteStyleId: validStyle,
-      quoteIndex: typeof parsed.quoteIndex === 'number' ? parsed.quoteIndex : fallback.quoteIndex,
-      moodId: validMood,
-      sealId: validSeal,
-      threeWordTag:
-        typeof parsed.threeWordTag === 'string' && parsed.threeWordTag.trim()
-          ? limitThreeWords(parsed.threeWordTag)
-          : fallback.threeWordTag,
-      signatureDataUrl:
-        typeof parsed.signatureDataUrl === 'string' &&
-        parsed.signatureDataUrl.startsWith('data:image/')
-          ? parsed.signatureDataUrl
-          : null,
-      spotifyTrack:
-        parsed.spotifyTrack &&
-        typeof parsed.spotifyTrack.url === 'string' &&
-        typeof parsed.spotifyTrack.title === 'string'
-          ? parsed.spotifyTrack
-          : fallback.spotifyTrack,
-    };
+    return mergeCardPersonalization(visitorKey, parsed);
   } catch {
     return fallback;
   }

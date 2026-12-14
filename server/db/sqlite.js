@@ -181,6 +181,7 @@ function runNonDestructiveSqliteMigrations(db) {
         name_normalized TEXT NOT NULL,
         nickname TEXT,
         pages_json TEXT NOT NULL DEFAULT '[]',
+        card_config_json TEXT,
         photo TEXT,
         photo_asset_id TEXT REFERENCES media_assets(id) ON DELETE SET NULL,
         created_at TEXT NOT NULL,
@@ -202,6 +203,10 @@ function runNonDestructiveSqliteMigrations(db) {
       !cols.includes('updated_at') ||
       !cols.includes('photo_asset_id');
 
+    if (!needsRebuild && !cols.includes('card_config_json')) {
+      db.exec('ALTER TABLE visitors ADD COLUMN card_config_json TEXT;');
+    }
+
     if (needsRebuild) {
       db.exec('PRAGMA foreign_keys = OFF;');
       db.exec('BEGIN IMMEDIATE;');
@@ -211,6 +216,7 @@ function runNonDestructiveSqliteMigrations(db) {
         const assetSelect = cols.includes('photo_asset_id') ? 'photo_asset_id' : 'NULL';
         const updatedSelect = cols.includes('updated_at') ? 'updated_at' : 'created_at';
         const deletedSelect = cols.includes('deleted_at') ? 'deleted_at' : 'NULL';
+        const cardConfigSelect = cols.includes('card_config_json') ? 'card_config_json' : 'NULL';
 
         db.exec(`
           CREATE TABLE visitors_migrated (
@@ -219,6 +225,7 @@ function runNonDestructiveSqliteMigrations(db) {
             name_normalized TEXT NOT NULL,
             nickname TEXT,
             pages_json TEXT NOT NULL DEFAULT '[]',
+            card_config_json TEXT,
             photo TEXT,
             photo_asset_id TEXT REFERENCES media_assets(id) ON DELETE SET NULL,
             created_at TEXT NOT NULL,
@@ -227,10 +234,10 @@ function runNonDestructiveSqliteMigrations(db) {
             deleted_at TEXT
           );
           INSERT INTO visitors_migrated (
-            id, name, name_normalized, nickname, pages_json, photo, photo_asset_id, created_at, updated_at, locked, deleted_at
+            id, name, name_normalized, nickname, pages_json, card_config_json, photo, photo_asset_id, created_at, updated_at, locked, deleted_at
           )
           SELECT
-            id, name, name_normalized, nickname, pages_json, ${photoSelect}, ${assetSelect}, created_at, ${updatedSelect}, locked, ${deletedSelect}
+            id, name, name_normalized, nickname, pages_json, ${cardConfigSelect}, ${photoSelect}, ${assetSelect}, created_at, ${updatedSelect}, locked, ${deletedSelect}
           FROM visitors;
         `);
 

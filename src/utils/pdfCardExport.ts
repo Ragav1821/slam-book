@@ -46,7 +46,11 @@ async function waitForImagesInContainer(container: HTMLElement, timeoutMs = 4000
   );
 }
 
-async function renderPageToPngDataUrl(pageEl: HTMLElement): Promise<string> {
+async function renderPageToPngDataUrl(
+  pageEl: HTMLElement,
+  width: number,
+  height: number
+): Promise<string> {
   const ignoreBrokenOrExternalOnFallback = (node: HTMLElement) => {
     if (node?.tagName === 'IFRAME') return false;
     return true;
@@ -54,12 +58,16 @@ async function renderPageToPngDataUrl(pageEl: HTMLElement): Promise<string> {
 
   try {
     return await toPng(pageEl, {
+      width,
+      height,
       pixelRatio: 2,
       cacheBust: false,
       filter: ignoreBrokenOrExternalOnFallback,
     });
   } catch {
     return await toPng(pageEl, {
+      width,
+      height,
       pixelRatio: 2,
       cacheBust: false,
       skipFonts: true,
@@ -116,15 +124,15 @@ export async function exportFourPageGreetingCardPdf({
     pdf.roundedRect(margin - 2, margin - 2, maxW + 4, maxH + 4, 8, 8, 'F');
 
     const elRect = el.getBoundingClientRect();
-    const srcW = Math.max(elRect.width, 540);
-    const srcH = Math.max(elRect.height, 740);
+    const srcW = Math.max(Math.ceil(elRect.width), 560);
+    const srcH = Math.max(Math.ceil(elRect.height), 760);
     const scale = Math.min(maxW / srcW, maxH / srcH);
     const drawW = srcW * scale;
     const drawH = srcH * scale;
     const drawX = (pdfW - drawW) / 2;
     const drawY = (pdfH - drawH) / 2;
 
-    const pngDataUrl = await renderPageToPngDataUrl(el);
+    const pngDataUrl = await renderPageToPngDataUrl(el, srcW, srcH);
     pdf.addImage(pngDataUrl, 'PNG', drawX, drawY, drawW, drawH, undefined, 'FAST');
 
     // Add real clickable PDF links for any Spotify anchor boxes inside this page

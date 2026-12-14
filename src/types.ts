@@ -20,11 +20,35 @@ export interface SlamPage {
   sticker: string;
 }
 
+export interface VisitorCardConfig {
+  themeId?: string;
+  emblemId?: string;
+  borderPatternIndex?: number;
+  illustrationIndex?: number;
+  typographyId?: string;
+  quoteStyleId?: string;
+  quoteIndex?: number;
+  moodId?: string;
+  sealId?: string;
+  threeWordTag?: string;
+  signatureDataUrl?: string | null;
+  spotifyTrack?: {
+    trackId: string;
+    url: string;
+    title: string;
+    artist: string;
+    language?: string;
+    note?: string;
+    artworkUrl?: string;
+  };
+}
+
 export interface VisitorEntry {
   id: string;
   name: string;
   nickname?: string | null;
   pages?: SlamPage[];
+  cardConfig?: VisitorCardConfig | null;
   photo?: string | null;
   createdAt: string;
   locked: boolean;
